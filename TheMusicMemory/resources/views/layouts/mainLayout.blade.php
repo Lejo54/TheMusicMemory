@@ -12,6 +12,8 @@
 		rel="stylesheet">
 	{{-- Précharge le fond --}}
 	<link rel="preload" as="image" href="{{ asset('css/background-compressed.jpg') }}" fetchpriority="high">
+	<link rel="preload" as="image" href="/chemin/vers/cursor/Pink-cursor.png">
+	<link rel="preload" as="image" href="/chemin/vers/cursor/Pink-pointer.png">
 
 	{{-- Bootstrap + feuille de style surcharge --}}
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">

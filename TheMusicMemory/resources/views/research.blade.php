@@ -4,27 +4,34 @@
 
 @section('content')
 
-    @error('q')
-        <p style="color:red">{{ $message }}</p>
-    @enderror
+	@error('q')
+		<p class="text-danger">{{ $message }}</p>
+	@enderror
 
-    <h1>Résultats pour « {{ $q }} »</h1>
+	<h1 class="tmm-page-title">Results for « {{ $q }} »</h1>
 
-    <h2>Artistes</h2>
-    <ul>
-        @forelse ($artists as $artist)
-            <li>
-                @if ($artist['image'])
-                    <img src="{{ $artist['image'] }}" width="64" alt="{{ $artist['name'] }}">
-                @endif
-                <a href="{{ $artist['spotify_url'] }}" target="_blank" rel="noopener">
-                    {{ $artist['name'] }}
-                </a>
-            </li>
-        @empty
-            <li>Aucun artiste trouvé.</li>
-        @endforelse
-    </ul>
-    <p>BLEEEEEEEEEEEEEHHHHHHHH</p>
+	{{-- ARTISTES --}}
+	<section class="tmm-results" aria-labelledby="artists-title">
+		<h2 id="artists-title" class="tmm-section-title text-center mb-5">Artists</h2>
+
+		@if ($artists->isNotEmpty())
+			<div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-4">
+				@foreach ($artists as $artist)
+					<div class="col">
+						<a class="tmm-tile" href="#" target="_blank" rel="noopener noreferrer">
+							@if ($artist['image'])
+								<img class="tmm-tile__img" src="{{ $artist['image'] }}" alt="" loading="lazy">
+							@else
+								<span class="tmm-tile__img tmm-tile__img--empty" aria-hidden="true"></span>
+							@endif
+							<p class="tmm-tile__name">{{ $artist['name'] }}</p>
+						</a>
+					</div>
+				@endforeach
+			</div>
+		@else
+			<p class="tmm-subtle text-center">No artist found</p>
+		@endif
+	</section>
 
 @endsection

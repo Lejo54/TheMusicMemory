@@ -79,7 +79,7 @@
     /* Bordures et ombres dures (aucun flou) */
     --tmm-border-w: 2px;
     --tmm-shadow-btn: 3px 3px 0 var(--tmm-magenta);
-    --tmm-shadow-card: 6px 6px 0 var(--tmm-magenta);
+    --tmm-shadow-card: 6px 6px 0 var(--tmm-sage);
     --tmm-shadow-pop: 4px 4px 0 var(--tmm-magenta);
     --tmm-shadow-soft: 0 10px 28px rgba(0, 0, 0, 0.5); /* barre au défilement */
     --tmm-ring: 4px 4px 0 var(--tmm-orange); /* focus des champs */
@@ -95,6 +95,22 @@
 
     --tmm-page-max: 1700px;
     --tmm-page-pad: 4rem;
+
+    /* Curseurs
+       - Taille affichée = taille native du PNG (idéal : 32x32, max 128x128).
+         PNG plus gros que 32px ? Réduis-le avec image-set, ex. un PNG 64x64 :
+         image-set(url("cursor/Pink-cursor.png") 2x) 0 0, default
+         (96px -> 3x, 128px -> 4x).
+       - "0 0" = point actif (x y) : ajuste-le à la pointe de la flèche /
+         du doigt de ta main.
+       - Le dernier mot est le curseur de secours si l'image n'est pas encore
+         chargée : "default" pour la flèche, "pointer" pour la main
+         (avant, la flèche avait "pointer" en secours => main partout). */
+    --tmm-cursor: url("cursor/Pink-cursor.png") 0 0, default;
+    --tmm-pointer: url("cursor/Pink-pointer.png") 0 0, pointer;
+    /* Curseur de saisie (champs où l'on peut taper) : celui du système.
+       Pour un curseur perso : url("cursor/Pink-text.png") 16 16, text */
+    --tmm-text-cursor: text;
 }
 
 /* 2. PONT VERS BOOTSTRAP
@@ -229,6 +245,10 @@
 
 /* 3. BASE
    ========================================================================== */
+html {
+    min-height: 100%;
+}
+
 body {
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
@@ -245,10 +265,74 @@ body {
     background-position: center;
 }
 
-body::before {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
+/* CURSEURS
+   Tout est en !important : Bootstrap (button:not(:disabled), .btn, ...) et
+   toute autre feuille ou script (cursor: grab, inline...) ne peuvent plus
+   écraser les curseurs, quel que soit l'ordre de chargement.
+   1) Flèche custom sur tout.
+   2) Main custom sur les éléments cliquables ET leurs descendants
+      (span, svg, img dans un bouton ou un lien).
+   3) Curseur de saisie (I-beam) uniquement dans les champs où l'on peut
+      vraiment taper : pas pour les champs désactivés ni en lecture seule.
+   Une <div> cliquable en JS : ajoute-lui role="button" ou ajoute sa classe
+   à la liste du :is(...). */
+html,
+body,
+body * {
+    cursor: var(--tmm-cursor) !important;
+}
+
+:is(
+        a[href],
+        area[href],
+        summary,
+        label[for],
+        button,
+        select,
+        [role="button"],
+        [data-bs-toggle],
+        [data-prev],
+        [data-next],
+        input[type="button"],
+        input[type="submit"],
+        input[type="reset"],
+        input[type="checkbox"],
+        input[type="radio"],
+        input[type="range"],
+        input[type="file"],
+        .btn,
+        .nav-link,
+        .dropdown-toggle,
+        .dropdown-item,
+        .form-check-label,
+        .form-select,
+        .btn-close,
+        .navbar-toggler,
+        .page-link,
+        .accordion-button,
+        .tmm-user__btn
+    ):not(:disabled):not(.disabled):not([aria-disabled="true"]) {
+    &,
+    & * {
+        cursor: var(--tmm-pointer) !important;
+    }
+}
+
+textarea:not(:disabled):not([readonly]),
+input:not(
+        [type="button"],
+        [type="submit"],
+        [type="reset"],
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="file"],
+        [type="color"],
+        [type="image"],
+        [type="hidden"]
+    ):not(:disabled):not([readonly]),
+[contenteditable]:not([contenteditable="false"]) {
+    cursor: var(--tmm-text-cursor) !important;
 }
 
 main {
@@ -450,8 +534,10 @@ h6 {
     background: url("/img/steve2.gif") center / contain no-repeat;
 }
 
+/* --img-focus n'était défini nulle part : l'image disparaissait au focus.
+   Définis-la dans :root pour une autre image, sinon on garde steve2.gif. */
 .tmm-search:focus-within .tmm-kbd__img {
-    background-image: var(--img-focus);
+    background-image: var(--img-focus, url("/img/steve2.gif"));
     width: 3.2rem;
     height: 3.2rem;
 }
@@ -601,7 +687,7 @@ h6 {
     background: var(--tmm-primary);
     color: var(--tmm-primary-ink);
     pointer-events: none;
-    cursor: default;
+    cursor: var(--tmm-cursor);
 }
 
 .tmm-tabs .nav-link:focus-visible {
@@ -612,6 +698,136 @@ h6 {
 .tmm-main {
     max-width: var(--tmm-page-max);
     padding-inline: var(--tmm-page-pad);
+}
+
+/* 5b. RÉSULTATS DE RECHERCHE : tuiles artistes / albums + pochette vinyle
+   ========================================================================== */
+.tmm-results {
+    margin-bottom: var(--tmm-space-8);
+}
+
+.tmm-tile {
+    display: block;
+    color: var(--tmm-text);
+    text-decoration: none;
+}
+
+.tmm-tile:hover {
+    color: var(--tmm-text);
+}
+
+.tmm-tile__img {
+    display: block;
+    width: 80%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    background: var(--tmm-surface);
+    border: var(--tmm-border-w) solid var(--tmm-line-strong);
+    box-shadow: var(--tmm-shadow-card);
+    transition:
+        transform var(--tmm-dur) var(--tmm-ease),
+        box-shadow var(--tmm-dur) var(--tmm-ease);
+}
+
+.tmm-tile:hover .tmm-tile__img,
+.tmm-tile:focus-visible .tmm-tile__img {
+    transform: translate(-2px, -2px);
+    box-shadow: 8px 8px 0 var(--tmm-peach);
+}
+
+/* Pas d'image : disque stylisé à la place */
+.tmm-tile__img--empty {
+    background:
+        radial-gradient(
+            circle,
+            var(--tmm-bg) 0 4%,
+            var(--tmm-orange) 4% 20%,
+            transparent 20%
+        ),
+        repeating-radial-gradient(
+            circle,
+            var(--tmm-surface) 0 3px,
+            var(--tmm-surface-2) 3px 6px
+        );
+}
+
+.tmm-tile__name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    margin-top: var(--tmm-space-3);
+    font-weight: 800;
+    line-height: 1.25;
+    font-size: larger;
+}
+
+.tmm-tile__meta {
+    display: block;
+    margin-top: var(--tmm-space-1);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--tmm-muted);
+    font-size: var(--tmm-fs-xs);
+}
+
+/* Album : la pochette est un peu plus étroite pour laisser la place au
+   vinyle qui glisse vers la droite. Le survol passe au-dessus du voisin. */
+.tmm-album {
+    position: relative;
+}
+
+.tmm-album:hover,
+.tmm-album:focus-visible {
+    z-index: 2;
+}
+
+.tmm-album__sleeve {
+    position: relative;
+    display: block;
+    width: 82%;
+    isolation: isolate;
+}
+
+.tmm-album__sleeve .tmm-tile__img {
+    position: relative;
+    z-index: 1;
+}
+
+.tmm-album__disc {
+    position: absolute;
+    z-index: 0;
+    top: 4%;
+    left: 4%;
+    width: 72%;
+    aspect-ratio: 1;
+    border-radius: 50%; 
+    border: var(--tmm-border-w) solid var(--tmm-line-strong);
+    background:
+        radial-gradient(
+            circle,
+            var(--tmm-bg) 0 4%,
+            var(--tmm-orange) 4% 30%,
+            transparent 30%
+        ),
+        conic-gradient(
+            from 20deg,
+            transparent 0 40%,
+            rgba(255, 255, 255, 0.1) 50%,
+            transparent 60% 88%,
+            rgba(255, 255, 255, 0.07) 94%,
+            transparent
+        ),
+        repeating-radial-gradient(circle, #121011 0 2px, #211d1e 2px 4px);
+    transform: translateX(24%); /* un petit bout dépasse déjà (utile au tactile) */
+    transition: transform 0.5s var(--tmm-ease);
+}
+
+.tmm-album:hover .tmm-album__disc,  
+.tmm-album:focus-visible .tmm-album__disc {
+    transform: translateX(44%) rotate(180deg);
 }
 
 /* 6. ACCESSIBILITÉ ET MOUVEMENT RÉDUIT
@@ -634,6 +850,7 @@ h6 {
     }
 
     .tmm-brand:hover .tmm-disc,
+    .tmm-tile:hover .tmm-tile__img,
     .btn:hover,
     .btn:active,
     .tmm-search:focus-within {

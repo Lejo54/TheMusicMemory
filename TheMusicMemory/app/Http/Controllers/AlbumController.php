@@ -44,8 +44,8 @@ class AlbumController extends Controller
 
         return view('research', [
             'q' => $data['q'],
-            'artists' => $payload['data']['artists'] ?? [],
-            'albums' => $payload['data']['albums'] ?? [],
+            'artists' => collect($payload['data']['artists'] ?? []),
+            'albums' => collect($payload['data']['albums'] ?? []),
         ]);
     }
 
