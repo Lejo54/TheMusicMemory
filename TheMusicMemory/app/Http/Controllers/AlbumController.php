@@ -19,23 +19,36 @@ class AlbumController extends Controller
     {
     }
 
-    public function searchGlobal(Request $request): JsonResponse
+    public function searchGlobal(Request $request)
     {
         $data = $request->validate([
-            'q'      => ['required', 'string', 'min:2', 'max:100'],
+            'q' => ['required', 'string', 'min:2', 'max:100'],
             'offset' => ['nullable', 'integer', 'min:0', 'max:990'],
         ]);
 
-        return $this->respond(fn () => [
+        $response = $this->respond(fn() => [
             'artists' => $this->spotify->searchArtists($data['q']),
-            'albums'  => $this->spotify->searchAlbums(
+            'albums' => $this->spotify->searchAlbums(
                 $data['q'],
                 null,
                 10,
                 (int) ($data['offset'] ?? 0)
             ),
         ]);
+
+        $payload = $response->getData(true);
+
+        if ($response->getStatusCode() >= 400) {
+            return back()->withErrors(['q' => $payload['message'] ?? 'Erreur lors de la recherche Spotify.']);
+        }
+
+        return view('research', [
+            'q' => $data['q'],
+            'artists' => $payload['data']['artists'] ?? [],
+            'albums' => $payload['data']['albums'] ?? [],
+        ]);
     }
+
     public function searchArtists(Request $request): JsonResponse
     {
         $data = $request->validate([
