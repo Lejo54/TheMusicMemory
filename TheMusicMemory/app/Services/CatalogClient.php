@@ -2,8 +2,6 @@
 
 namespace App\Services;
 
-use App\Data\Album;
-
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -61,7 +59,7 @@ class CatalogClient
      * - With $artist    : uses the field filters album:"..." artist:"...".
      * - /search is capped at 10 results per call (page with $offset).
      *
-     * @return Album[]
+     * 
      */
     public function searchAlbums(string $title, ?string $artist = null, int $limit = 10, int $offset = 0): array
     {
@@ -72,8 +70,7 @@ class CatalogClient
         $key = 'spotify:search-album:' . md5(mb_strtolower($query)) . ":{$limit}:{$offset}:{$this->market}";
 
         // The cache keeps the RAW Spotify items (stable format).
-        // Album objects are built AFTER the cache, so changing the Album class never breaks cached data.
-        $items = Cache::remember($key, $this->cacheTtl, function () use ($query, $limit, $offset) {
+        return Cache::remember($key, $this->cacheTtl, function () use ($query, $limit, $offset) {
             $data = $this->get('/search', [
                 'q' => $query,
                 'type' => 'album',
@@ -84,9 +81,6 @@ class CatalogClient
 
             return $data['albums']['items'] ?? [];
         });
-
-        // array_filter: defensive, ignores any null entry in the list
-        return array_map(fn(array $a) => Album::fromSpotify($a), array_values(array_filter($items)));
     }
 
     /**
