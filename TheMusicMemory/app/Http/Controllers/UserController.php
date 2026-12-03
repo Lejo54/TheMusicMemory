@@ -4,24 +4,36 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 
-use App\Models\MyUser;
+use App\Services\UserDatabase;
+use Illuminate\Support\Arr;
 
 class UserController extends Controller
 {
 	/**************************************************************************
 	 * Connect a user with login and password.
 	 */
-    public function connect(Request $request) {
-		if ( !$request->filled(['login','password']) )
-			return to_route('view_signin')->with('message',"Some POST data are missing.");
+	public function connect(Request $request)
+	{
+		if (!$request->filled(['login', 'password']))
+			return to_route('view_signin')->with('message', "Some POST data are missing.");
 
-			$user = MyUser::find($request->login);
+		$data = $request->validate([
+			'login' => ['required', 'string', 'max:100'],
+			'password' => ['required', 'string', 'max:100'],
+		]);
 
-		if ( !$user || !password_verify($request->password,$user->password) )
-			return to_route('view_signin')->with('message','Wrong login/password.');
+		$api = new UserDatabase;
+		$result = $api->connectUser($data['login'], $data['password']);
+
+		if (!$result) {
+			return to_route('view_signin')->with('message', "Login ou mot de passe incorrect.");
+		}
 
 		$request->session()->regenerate();
-		$request->session()->put('user_login', $user->login);
+		$request->session()->put([
+			'user_token' => $result['token'],
+			'user' => Arr::only($result['user'], ['id', 'login']),
+		]);
 
 		return to_route('view_account');
 	}
@@ -29,69 +41,75 @@ class UserController extends Controller
 	/**************************************************************************
 	 * Create a new user.
 	 */
-	public function create(Request $request) {
-		if ( !$request->filled(['login','password','confirm']) )
-			return to_route('view_signup')->with('message',"Some POST data are missing.");
+	public function create(Request $request)
+	{
+		if (!$request->filled(['login', 'password', 'confirm']))
+			return to_route('view_signup')->with('message', "Some POST data are missing.");
 
-		if ( $request->password !== $request->confirm )
-			return to_route('view_signup')->with('message',"The two passwords differ.");
+		$data = $request->validate([
+			'login' => ['required', 'string', 'max:100'],
+			'password' => ['required', 'string', 'max:100'],
+			'confirm' => ['required', 'string', 'max:100'],
+		]);
 
-		$user = new MyUser;
-		$user->login = $request->login;
-		$user->password = password_hash($request->password,PASSWORD_DEFAULT);
+		if ($data['password'] !== $data['confirm'])
+			return to_route('view_signup')->with('message', "The two passwords differ.");
 
 		try {
-			$user->save();
-		}
-		catch (\Exception $e) {
-			return to_route('view_signup')->with('message',"Account creation failed. Try again.");
+			$api = new UserDatabase;
+			$api->createUser($data['login'], $data['password']);
+		} catch (\Exception $e) {
+			return to_route('view_signup')->with('message', "Account creation failed. ".$e->getMessage()." Try again.");
 		}
 
-		return to_route('view_signin')->with('message',"Account created! Now, signin.");
+		return to_route('view_signin')->with('message', "Account created! Now, signin.");
 	}
 
 	/**************************************************************************
 	 * Update the password of the connected user.
 	 */
-	public function updatePassword(Request $request) {
-		if ( !$request->filled(['newpassword','confirmpassword']) )
-			return to_route('view_settings')->with('message',"Some POST data are missing.");
+	public function updatePassword(Request $request)
+	{
+		if (!$request->filled(['newpassword', 'confirmpassword']))
+			return to_route('view_settings')->with('message', "Some POST data are missing.");
 
-		if ( $request->newpassword != $request->confirmpassword )
-			return to_route('view_settings')->with('message',"Error: passwords are different.");
+		if ($request->newpassword != $request->confirmpassword)
+			return to_route('view_settings')->with('message', "Error: passwords are different.");
 
-		$request->user()->password = password_hash($request->newpassword,PASSWORD_DEFAULT);;
+		$request->user()->password = password_hash($request->newpassword, PASSWORD_DEFAULT);
+		;
 		try {
 			$request->user()->save();
-		}
-		catch (\Exception $e) {
-			return to_route('view_settings')->with('message',"Password modification failed. Try again.");
+		} catch (\Exception $e) {
+			return to_route('view_settings')->with('message', "Password modification failed. Try again.");
 		}
 
-		return to_route('view_account')->with('message',"Password successfully updated.");
+		return to_route('view_account')->with('message', "Password successfully updated.");
 	}
 
 	/**************************************************************************
 	 * Delete the connected user.
 	 */
-	public function delete(Request $request) {
+	public function delete(Request $request)
+	{
 		try {
 			$request->user()->delete();
-		}
-		catch (\Exception $e) {
-			return to_route('view_account')->with('message',"Account deletion failed. Try again.");
+		} catch (\Exception $e) {
+			return to_route('view_account')->with('message', "Account deletion failed. Try again.");
 		}
 
 		$request->session()->flush();
 
-		return to_route('view_signin')->with('message',"Account successfully deleted.");
+		return to_route('view_signin')->with('message', "Account successfully deleted.");
 	}
 
 	/**************************************************************************
 	 * Disconnect the connected user.
 	 */
-	public function disconnect(Request $request) {
-		$request->session()->flush();
+	public function disconnect(Request $request)
+	{
+		$request->session()->invalidate();
+		$request->session()->regenerateToken();
 		return to_route('view_signin');
 	}
 }

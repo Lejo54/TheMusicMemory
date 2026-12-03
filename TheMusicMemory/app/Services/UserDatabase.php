@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Services;
+
+use Exception;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
+class UserDatabase
+{
+    private const API_URL = 'https://themusicmemory-api.toki2tofu.workers.dev';
+    private string $APItoken;
+    private int $cacheTtl = 3600;
+    /**
+     * Create a new class instance.
+     */
+    public function __construct()
+    {
+        $this->APItoken = (string) config('services.themusicmemory.token');
+    }
+
+    private function checkLogin(string $l)
+    {
+        return strlen($l) > 7;
+    }
+    private function specialChars(string $str)
+    {
+        return preg_match('/[^a-zA-Z0-9]/', $str) > 0;
+    }
+    private function checkPassword(string $p)
+    {
+        return strlen($p) > 12 && $this->specialChars($p);
+    }
+
+
+    public function createUser(string $login, string $pwd)
+    {
+        if (!$this->checkLogin($login)) {
+            throw new Exception("Login invalid: Minimum 7 characters !");
+        }
+        if (!$this->checkPassword($pwd)) {
+            throw new Exception("Password invalid: Minimum 12 characters, 1 special character or number !");
+        }
+
+        try {
+            $this->post("/signup", ['login' => $login, 'password' => $pwd, 'recoveryEmail' => 'test@email.com'])->json();
+        } catch (RequestException $e) {
+            if ($e->response->status() === 401) {
+                return null;
+            }
+            throw $e;
+        }
+    }
+
+    public function connectUser(string $login, string $pwd)
+    {
+        try {
+            return $this->post('/signin', ['login' => $login, 'password' => $pwd])->json();
+        } catch (RequestException $e) {
+            if ($e->response->status() === 401) {
+                return null;
+            }
+            throw $e;
+        }
+    }
+    private function client(?string $jwt = null): PendingRequest
+    {
+        $client = Http::withHeaders(['X-API-Key' => $this->getToken()])
+            ->acceptJson()
+            ->timeout(15);
+
+        return $jwt ? $client->withToken($jwt) : $client;
+    }
+    private function post(string $path, array $data = [], ?string $jwt = null)
+    {
+        return $this->client($jwt)->post(self::API_URL . $path, $data)->throw();
+    }
+    private function get(string $path, array $query = [], bool $canRetry = true): array
+    {
+        $response = Http::withToken($this->getToken())
+            ->acceptJson()
+            ->timeout(15)
+            ->get(self::API_URL . $path, $query);
+
+        if ($canRetry && $response->status() === 401) {
+            return $this->get($path, $query, false);
+        }
+
+        if ($canRetry && $response->status() === 429) {
+            sleep(min(10, max(1, (int) $response->header('Retry-After'))));
+
+            return $this->get($path, $query, false);
+        }
+
+        return $response->throw()->json();
+    }
+    private function getToken()
+    {
+        return $this->APItoken;
+    }
+}

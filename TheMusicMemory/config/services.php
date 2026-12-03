@@ -42,4 +42,8 @@ return [
         'cache_ttl' => 3600,
     ],
 
+    'themusicmemory' => [
+        'token' => env('TMM_API_TOKEN'),
+    ],
+
 ];
