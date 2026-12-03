@@ -69,7 +69,6 @@ class CatalogClient
         $query = $this->buildAlbumQuery($title, $artist);
         $key = 'spotify:search-album:' . md5(mb_strtolower($query)) . ":{$limit}:{$offset}:{$this->market}";
 
-        // The cache keeps the RAW Spotify items (stable format).
         return Cache::remember($key, $this->cacheTtl, function () use ($query, $limit, $offset) {
             $data = $this->get('/search', [
                 'q' => $query,
@@ -79,7 +78,15 @@ class CatalogClient
                 'market' => $this->market,
             ]);
 
-            return $data['albums']['items'] ?? [];
+            return collect($data['albums']['items'] ?? [])->map(fn(array $a) => [
+                'id' => $a['id'],
+                'name' => $a['name'],
+                'image' => $a['images'][0]['url'] ?? null, // the biggest to display
+                'spotify_url' => $a['external_urls']['spotify'] ?? null,
+                'artist_name' => $a['artists']['name'] ?? null,
+                'artist_id' => $a['artists'][0]['id'] ?? null,
+                'year'=>explode('-', $a['release_date'])[0],
+            ])->all();
         });
     }
 
