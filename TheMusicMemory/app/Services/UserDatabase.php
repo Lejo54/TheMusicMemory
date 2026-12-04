@@ -33,7 +33,6 @@ class UserDatabase
         return strlen($p) > 12 && $this->specialChars($p);
     }
 
-
     public function createUser(string $login, string $pwd)
     {
         if (!$this->checkLogin($login)) {
@@ -57,6 +56,18 @@ class UserDatabase
     {
         try {
             return $this->post('/signin', ['login' => $login, 'password' => $pwd])->json();
+        } catch (RequestException $e) {
+            if ($e->response->status() === 401) {
+                return null;
+            }
+            throw $e;
+        }
+    }
+
+    public function addAlbumToCollection(string $jwt, string $albumId)
+    {
+        try {
+            return $this->post('/me/albums', ['albumId' => $albumId], $jwt)->json();
         } catch (RequestException $e) {
             if ($e->response->status() === 401) {
                 return null;
