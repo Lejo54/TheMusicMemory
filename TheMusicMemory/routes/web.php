@@ -31,6 +31,7 @@ Route::prefix('user')->middleware(AuthenticateMyUser::class)->group(function () 
 	Route::view('/research','research')->name('view_research');
 
 	Route::get('/search',[AlbumController::class,'searchGlobal'])->name('search');
+	Route::get('/albums/{albumId}', [AlbumController::class, 'searchOneAlbum'])->name('search_one');
 
 	Route::post('/changepassword', [UserController::class, 'updatePassword'])->name('user_changepassword');
 	Route::delete('/deleteuser', [UserController::class, 'delete'])->name('user_deleteuser');
