@@ -85,7 +85,7 @@ class CatalogClient
                 'spotify_url' => $a['external_urls']['spotify'] ?? null,
                 'artist_name' => $a['artists']['name'] ?? null,
                 'artist_id' => $a['artists'][0]['id'] ?? null,
-                'year'=>explode('-', $a['release_date'])[0],
+                'year' => explode('-', $a['release_date'])[0],
             ])->all();
         });
     }
@@ -104,6 +104,55 @@ class CatalogClient
         return $artist === ''
             ? $title
             : 'album:"' . $title . '" artist:"' . $artist . '"';
+    }
+
+    public function searchAlbumById(string $id): array
+    {
+        $key = 'spotify:album:' . $id . ':' . $this->market;
+        $tracks = $this->albumTracks($id);
+
+        return Cache::remember($key, $this->cacheTtl, function () use ($id,$tracks) {
+            $a = $this->get('/albums/' . rawurlencode($id), ['market' => $this->market]);
+            return [
+                'id' => $a['id'],
+                'name' => $a['name'],
+                'image' => $a['images'][0]['url'] ?? null,
+                'spotify_url' => $a['external_urls']['spotify'] ?? null,
+                'artist_name' => $a['artists'][0]['name'] ?? null,
+                'artist_id' => $a['artists'][0]['id'] ?? null,
+                'artist_url' => $a['artists'][0]['external_urls']['spotify'] ?? null,
+                'date' => $a['release_date'] ?? null,
+                'total_tracks' => $a['total_tracks'] ?? 0,
+                'tracks' => $tracks
+            ];
+        });
+    }
+
+    public function albumTracks(string $id, int $limit = 50, int $offset = 0): array
+    {
+        $limit = min(max($limit, 1), 50);
+        $offset = max($offset, 0);
+        $key = "spotify:album-tracks:{$id}:{$limit}:{$offset}:{$this->market}";
+
+        return Cache::remember($key, $this->cacheTtl, function () use ($id, $limit, $offset) {
+            $data = $this->get('/albums/' . rawurlencode($id) . '/tracks', [
+                'limit' => $limit,
+                'offset' => $offset,
+                'market' => $this->market,
+            ]);
+
+            return [
+                'total' => $data['total'] ?? 0,
+                'has_more' => !empty($data['next']),
+                'items' => collect($data['items'] ?? [])->map(fn(array $t) => [
+                    'id' => $t['id'],
+                    'disc' => $t['disc_number'] ?? 1,
+                    'number' => $t['track_number'],
+                    'title' => $t['name'],
+                    'duration_ms' => $t['duration_ms'],
+                ])->all(),
+            ];
+        });
     }
 
     /* 
