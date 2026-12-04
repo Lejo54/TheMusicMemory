@@ -75,6 +75,30 @@ class UserDatabase
             throw $e;
         }
     }
+
+    public function deleteAlbumFromCollection(string $jwt, string $albumId)
+    {
+        try {
+            return $this->delete('/me/albums/' . $albumId, jwt: $jwt)->json();
+        } catch (RequestException $e) {
+            if ($e->response->status() === 401) {
+                return null;
+            }
+            throw $e;
+        }
+    }
+
+    public function getUserCollection(string $jwt)
+    {
+        try {
+             return $this->get('/me/albums',jwt:$jwt)->json();
+        } catch (RequestException $e) {
+            if ($e->response->status() === 401) {
+                return null;
+            }
+            throw $e;
+        }
+    }
     private function client(?string $jwt = null): PendingRequest
     {
         $client = Http::withHeaders(['X-API-Key' => $this->getToken()])
@@ -83,28 +107,17 @@ class UserDatabase
 
         return $jwt ? $client->withToken($jwt) : $client;
     }
-    private function post(string $path, array $data = [], ?string $jwt = null)
+    private function post(string $path, ?array $data = [], ?string $jwt = null)
     {
         return $this->client($jwt)->post(self::API_URL . $path, $data)->throw();
     }
-    private function get(string $path, array $query = [], bool $canRetry = true): array
+    private function get(string $path, array $query = [], ?string $jwt = null)
     {
-        $response = Http::withToken($this->getToken())
-            ->acceptJson()
-            ->timeout(15)
-            ->get(self::API_URL . $path, $query);
-
-        if ($canRetry && $response->status() === 401) {
-            return $this->get($path, $query, false);
-        }
-
-        if ($canRetry && $response->status() === 429) {
-            sleep(min(10, max(1, (int) $response->header('Retry-After'))));
-
-            return $this->get($path, $query, false);
-        }
-
-        return $response->throw()->json();
+        return $this->client($jwt)->get(self::API_URL . $path, $query)->throw();
+    }
+    private function delete(string $path, ?array $data = [], ?string $jwt = null)
+    {
+        return $this->client($jwt)->delete(self::API_URL . $path, $data)->throw();
     }
     private function getToken()
     {
