@@ -93,14 +93,30 @@ class UserController extends Controller
 			$api = new UserDatabase;
 			$api->addAlbumToCollection($request->session()->get('user_token'), $albumId);
 		} catch (\Exception $e) {
-			return to_route('view_account')->with('message', "Failed to add album !s" . $e->getMessage() . " Try again.");
+			return to_route('view_account')->with('message', "Failed to add album !" . $e->getMessage() . " Try again.");
 		}
 		return to_route('view_account')->with('message', "Album add to collection successfully !");
 	}
 
+	public function deleteAlbum(Request $request, string $albumId){
+		try {
+			$api = new UserDatabase;
+			$api->deleteAlbumFromCollection($request->session()->get('user_token'), $albumId);
+		} catch (\Exception $e) {
+			return to_route('view_account')->with('message', "Failed to delete album !" . $e->getMessage() . " Try again.");
+		}
+		return to_route('view_account')->with('message', "Album delete from collection successfully !");
+	}
+
 	public function getUserCollection(Request $request)
 	{
-		
+		try {
+			$api = new UserDatabase;
+			$api->getUserCollection($request->session()->get('user_token'));
+		} catch (\Exception $e) {
+			return to_route('view_account')->with('message', "Failed to fetch collection !" . $e->getMessage() . " Try again.");
+		}
+		return to_route('view_account');
 	}
 
 	/**************************************************************************
