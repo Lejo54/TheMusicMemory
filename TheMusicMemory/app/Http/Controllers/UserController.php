@@ -59,7 +59,7 @@ class UserController extends Controller
 			$api = new UserDatabase;
 			$api->createUser($data['login'], $data['password']);
 		} catch (\Exception $e) {
-			return to_route('view_signup')->with('message', "Account creation failed. ".$e->getMessage()." Try again.");
+			return to_route('view_signup')->with('message', "Account creation failed. " . $e->getMessage() . " Try again.");
 		}
 
 		return to_route('view_signin')->with('message', "Account created! Now, signin.");
@@ -85,6 +85,38 @@ class UserController extends Controller
 		}
 
 		return to_route('view_account')->with('message', "Password successfully updated.");
+	}
+
+	public function addAlbum(Request $request, string $albumId)
+	{
+		try {
+			$api = new UserDatabase;
+			$api->addAlbumToCollection($request->session()->get('user_token'), $albumId);
+		} catch (\Exception $e) {
+			return to_route('view_account')->with('message', "Failed to add album !" . $e->getMessage() . " Try again.");
+		}
+		return to_route('view_account')->with('message', "Album add to collection successfully !");
+	}
+
+	public function deleteAlbum(Request $request, string $albumId){
+		try {
+			$api = new UserDatabase;
+			$api->deleteAlbumFromCollection($request->session()->get('user_token'), $albumId);
+		} catch (\Exception $e) {
+			return to_route('view_account')->with('message', "Failed to delete album !" . $e->getMessage() . " Try again.");
+		}
+		return to_route('view_account')->with('message', "Album delete from collection successfully !");
+	}
+
+	public function getUserCollection(Request $request)
+	{
+		try {
+			$api = new UserDatabase;
+			$api->getUserCollection($request->session()->get('user_token'));
+		} catch (\Exception $e) {
+			return to_route('view_account')->with('message', "Failed to fetch collection !" . $e->getMessage() . " Try again.");
+		}
+		return to_route('view_account');
 	}
 
 	/**************************************************************************
