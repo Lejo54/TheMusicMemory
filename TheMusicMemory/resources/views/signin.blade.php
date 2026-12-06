@@ -27,8 +27,8 @@
 								<button type="submit" data-mdb-button-init data-mdb-ripple-init
 									class="btn btn-primary  btn-lg ">Connect</button>
 							</div>
-							<p class="text-center text-muted mt-5 mb-0">Have already an account? <a
-									href="{{ route('view_signup') }}" class="fw-bold text-body"><u>Login
+							<p class="text-center text-muted mt-5 mb-0">Don't have an account? <a
+									href="{{ route('view_signup') }}" class="fw-bold text-body"><u>Sign up
 										here</u></a></p>
 
 						</form>

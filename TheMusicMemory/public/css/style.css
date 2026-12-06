@@ -95,24 +95,7 @@
 
     --tmm-page-max: 1700px;
     --tmm-page-pad: 4rem;
-
-    /* Curseurs
-       - Taille affichée = taille native du PNG (idéal : 32x32, max 128x128).
-         PNG plus gros que 32px ? Réduis-le avec image-set, ex. un PNG 64x64 :
-         image-set(url("cursor/Pink-cursor.png") 2x) 0 0, default
-         (96px -> 3x, 128px -> 4x).
-       - "0 0" = point actif (x y) : ajuste-le à la pointe de la flèche /
-         du doigt de ta main.
-       - Le dernier mot est le curseur de secours si l'image n'est pas encore
-         chargée : "default" pour la flèche, "pointer" pour la main
-         (avant, la flèche avait "pointer" en secours => main partout). */
-    --tmm-cursor: url("cursor/Pink-cursor.png") 0 0, default;
-    --tmm-pointer: url("cursor/Pink-pointer.png") 0 0, pointer;
-    /* Curseur de saisie (champs où l'on peut taper) : celui du système.
-       Pour un curseur perso : url("cursor/Pink-text.png") 16 16, text */
-    --tmm-text-cursor: text;
 }
-
 /* 2. PONT VERS BOOTSTRAP
    ========================================================================== */
 :root,
@@ -263,76 +246,6 @@ body {
         url("background-compressed.jpg");
     background-size: cover;
     background-position: center;
-}
-
-/* CURSEURS
-   Tout est en !important : Bootstrap (button:not(:disabled), .btn, ...) et
-   toute autre feuille ou script (cursor: grab, inline...) ne peuvent plus
-   écraser les curseurs, quel que soit l'ordre de chargement.
-   1) Flèche custom sur tout.
-   2) Main custom sur les éléments cliquables ET leurs descendants
-      (span, svg, img dans un bouton ou un lien).
-   3) Curseur de saisie (I-beam) uniquement dans les champs où l'on peut
-      vraiment taper : pas pour les champs désactivés ni en lecture seule.
-   Une <div> cliquable en JS : ajoute-lui role="button" ou ajoute sa classe
-   à la liste du :is(...). */
-html,
-body,
-body * {
-    cursor: var(--tmm-cursor) !important;
-}
-
-:is(
-        a[href],
-        area[href],
-        summary,
-        label[for],
-        button,
-        select,
-        [role="button"],
-        [data-bs-toggle],
-        [data-prev],
-        [data-next],
-        input[type="button"],
-        input[type="submit"],
-        input[type="reset"],
-        input[type="checkbox"],
-        input[type="radio"],
-        input[type="range"],
-        input[type="file"],
-        .btn,
-        .nav-link,
-        .dropdown-toggle,
-        .dropdown-item,
-        .form-check-label,
-        .form-select,
-        .btn-close,
-        .navbar-toggler,
-        .page-link,
-        .accordion-button,
-        .tmm-user__btn
-    ):not(:disabled):not(.disabled):not([aria-disabled="true"]) {
-    &,
-    & * {
-        cursor: var(--tmm-pointer) !important;
-    }
-}
-
-textarea:not(:disabled):not([readonly]),
-input:not(
-        [type="button"],
-        [type="submit"],
-        [type="reset"],
-        [type="checkbox"],
-        [type="radio"],
-        [type="range"],
-        [type="file"],
-        [type="color"],
-        [type="image"],
-        [type="hidden"]
-    ):not(:disabled):not([readonly]),
-[contenteditable]:not([contenteditable="false"]) {
-    cursor: var(--tmm-text-cursor) !important;
 }
 
 main {
@@ -608,6 +521,11 @@ h6 {
     }
 }
 
+/* Album badge*/
+.badge {
+    font-size: var(--tmm-fs-sm);
+}
+
 /* 5. COMPOSANTS RÉUTILISABLES
    ========================================================================== */
 .tmm-main {
@@ -730,7 +648,8 @@ h6 {
 }
 
 .tmm-tile:hover .tmm-tile__img,
-.tmm-tile:focus-visible .tmm-tile__img {
+.tmm-tile:focus-visible .tmm-tile__img,
+.tmm-album:hover .tmm-tile__img {
     transform: translate(-2px, -2px);
     box-shadow: 8px 8px 0 var(--tmm-peach);
 }
@@ -776,11 +695,14 @@ h6 {
 /* Album : la pochette est un peu plus étroite pour laisser la place au
    vinyle qui glisse vers la droite. Le survol passe au-dessus du voisin. */
 .tmm-album {
+    /* largeur de l'image de l'album par rapport à la tuile :
+       pochette 82 % x image 80 % (sert à placer le bouton "+") */
+    --tmm-cover-w: calc(82% * 0.8);
     position: relative;
 }
 
 .tmm-album:hover,
-.tmm-album:focus-visible {
+.tmm-album:focus-within {
     z-index: 2;
 }
 
@@ -803,7 +725,7 @@ h6 {
     left: 4%;
     width: 72%;
     aspect-ratio: 1;
-    border-radius: 50%; 
+    border-radius: 50%;
     border: var(--tmm-border-w) solid var(--tmm-line-strong);
     background:
         radial-gradient(
@@ -821,13 +743,62 @@ h6 {
             transparent
         ),
         repeating-radial-gradient(circle, #121011 0 2px, #211d1e 2px 4px);
-    transform: translateX(24%); /* un petit bout dépasse déjà (utile au tactile) */
+    transform: translateX(
+        24%
+    ); /* un petit bout dépasse déjà (utile au tactile) */
     transition: transform 0.5s var(--tmm-ease);
 }
 
-.tmm-album:hover .tmm-album__disc,  
-.tmm-album:focus-visible .tmm-album__disc {
+.tmm-album:hover .tmm-album__disc,
+.tmm-album:focus-within .tmm-album__disc {
     transform: translateX(44%) rotate(180deg);
+}
+
+/* Bouton "+" d'ajout à la collection : coin haut droit de l'IMAGE de l'album
+   (le bord droit de l'image est à --tmm-cover-w du bord gauche de la tuile) */
+.tmm-album__add {
+    position: absolute;
+    top: var(--tmm-space-2);
+    right: calc(100% - var(--tmm-cover-w) + var(--tmm-space-2));
+    z-index: 3;
+    margin: 0;
+}
+
+.tmm-add {
+    --bs-btn-padding-x: 0;
+    --bs-btn-padding-y: 0;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    font-family: var(--tmm-font-display);
+    font-size: 1.5rem;
+    line-height: 1;
+    text-decoration: none;
+}
+
+/* Avec une souris : le bouton apparaît au survol ou au focus clavier.
+   Sans survol (tactile) : toujours visible. */
+@media (hover: hover) {
+    .tmm-album__add {
+        opacity: 0;
+        transition: opacity var(--tmm-dur) var(--tmm-ease);
+    }
+
+    .tmm-album:hover .tmm-album__add,
+    .tmm-album__add:focus-within {
+        opacity: 1;
+    }
+}
+
+/* Message après un ajout */
+.tmm-flash {
+    margin-bottom: var(--tmm-space-5);
+    padding: var(--tmm-space-3) var(--tmm-space-4);
+    background: var(--tmm-surface);
+    border: var(--tmm-border-w) solid var(--tmm-sage);
+    box-shadow: 4px 4px 0 var(--tmm-sage);
+    font-weight: 600;
 }
 
 /* 6. ACCESSIBILITÉ ET MOUVEMENT RÉDUIT
@@ -851,6 +822,7 @@ h6 {
 
     .tmm-brand:hover .tmm-disc,
     .tmm-tile:hover .tmm-tile__img,
+    .tmm-album:hover .tmm-tile__img,
     .btn:hover,
     .btn:active,
     .tmm-search:focus-within {
