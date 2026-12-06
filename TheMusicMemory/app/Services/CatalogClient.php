@@ -106,12 +106,49 @@ class CatalogClient
             : 'album:"' . $title . '" artist:"' . $artist . '"';
     }
 
+    public function searchArtistAlbums(string $artistId, ?int $offset = 0, ?int $limit = 10)
+    {
+        $limit = min(max($limit, 1), 10);
+        $offset = max($offset, 0);
+        $include = "album,compilation";
+
+        $key = "spotify:artist-albums:{$artistId}:{$include}:{$limit}:{$offset}:{$this->market}";
+        $url = "/artists/" . $artistId . "/albums";
+
+        return Cache::remember($key, $this->cacheTtl, function () use ($url, $limit, $offset, $include) {
+            $data = $this->get($url, [
+                'include_groups' => $include,
+                'limit' => $limit,
+                'offset' => $offset,
+                'market' => $this->market,
+            ]);
+
+            return [
+                'total' => $data['total'] ?? 0,
+                'has_more' => !empty($data['next']),
+                'items' => collect($data['items'] ?? [])->map(fn(array $a) => [
+                    'id' => $a['id'],
+                    'name' => $a['name'],
+                    'image' => $a['images'][0]['url'] ?? null,   // la plus large
+                    'spotify_url' => $a['external_urls']['spotify'] ?? null,
+                    'artist_name' => $a['artists'][0]['name'] ?? null,
+                    'artist_id' => $a['artists'][0]['id'] ?? null,
+                    'year' => isset($a['release_date']) ? explode('-', $a['release_date'])[0] : null,
+                    'total_tracks' => $a['total_tracks'] ?? null,
+                    'type' => $a['album_type'] ?? null,
+                ])->all(),
+            ];
+        });
+
+
+    }
+
     public function searchAlbumById(string $id): array
     {
         $key = 'spotify:album:' . $id . ':' . $this->market;
         $tracks = $this->albumTracks($id);
 
-        return Cache::remember($key, $this->cacheTtl, function () use ($id,$tracks) {
+        return Cache::remember($key, $this->cacheTtl, function () use ($id, $tracks) {
             $a = $this->get('/albums/' . rawurlencode($id), ['market' => $this->market]);
             return [
                 'id' => $a['id'],
