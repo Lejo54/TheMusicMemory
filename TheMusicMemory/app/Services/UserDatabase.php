@@ -22,7 +22,7 @@ class UserDatabase
 
     private function checkLogin(string $l)
     {
-        return strlen($l) > 7;
+        return strlen($l) >= 5;
     }
     private function specialChars(string $str)
     {
@@ -30,13 +30,13 @@ class UserDatabase
     }
     private function checkPassword(string $p)
     {
-        return strlen($p) > 12 && $this->specialChars($p);
+        return strlen($p) >= 12 && $this->specialChars($p);
     }
 
     public function createUser(string $login, string $pwd)
     {
         if (!$this->checkLogin($login)) {
-            throw new Exception("Login invalid: Minimum 7 characters !");
+            throw new Exception("Login invalid: Minimum 5 characters !");
         }
         if (!$this->checkPassword($pwd)) {
             throw new Exception("Password invalid: Minimum 12 characters, 1 special character or number !");
