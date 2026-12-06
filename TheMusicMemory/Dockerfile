@@ -20,7 +20,8 @@ RUN composer install --no-dev --optimize-autoloader --no-scripts --no-interactio
 COPY . .
 COPY --from=assets /app/public/build public/build
 
-RUN php artisan package:discover --ansi
+RUN mkdir -p storage/logs storage/framework/cache/data storage/framework/sessions storage/framework/views bootstrap/cache \
+    && php artisan package:discover --ansi
 
 ENV APP_ENV=production \
     APP_DEBUG=false
