@@ -88,6 +88,21 @@ class AlbumController extends Controller
         ]);
     }
 
+    public function searchArtistAlbums(string $albumId)
+    {
+        $response = $this->respond(fn() => $this->spotify->searchArtistAlbums($albumId));
+
+        $payload = $response->getData(true);
+
+        if ($response->getStatusCode() >= 400) {
+            return back()->withErrors(['q' => $payload['message'] ?? 'Erreur lors de la recherche Spotify.']);
+        }
+
+        return view('artist', [
+            'albums' => collect($payload['data'] ?? [])
+        ]);
+    }
+
     /**
      * Centralize error management
      * @param Closure $callback
