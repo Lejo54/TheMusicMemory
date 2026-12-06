@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Log;
+
+use RuntimeException;
 class UserDatabase
 {
     private const API_URL = 'https://themusicmemory-api.toki2tofu.workers.dev';
@@ -58,6 +61,7 @@ class UserDatabase
             return $this->post('/signin', ['login' => $login, 'password' => $pwd])->json();
         } catch (RequestException $e) {
             if ($e->response->status() === 401) {
+                Log::warning('API signin 401', ['message' => $e->response->json('message')]);
                 return null;
             }
             throw $e;
@@ -119,8 +123,12 @@ class UserDatabase
     {
         return $this->client($jwt)->delete(self::API_URL . $path, $data)->throw();
     }
-    private function getToken()
-    {
-        return $this->APItoken;
+    private function getToken(): string
+{
+    if ($this->APItoken === '') {
+        throw new RuntimeException('API key TheMusicMemory not found in config.');
     }
+
+    return $this->APItoken;
+}
 }
