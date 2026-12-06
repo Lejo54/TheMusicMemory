@@ -20,12 +20,10 @@ RUN composer install --no-dev --optimize-autoloader --no-scripts --no-interactio
 COPY . .
 COPY --from=assets /app/public/build public/build
 
-RUN cp .env.example .env \
-    && php artisan package:discover --ansi \
-    && php artisan key:generate --force
+RUN php artisan package:discover --ansi
 
 ENV APP_ENV=production \
     APP_DEBUG=false
 
 EXPOSE 8000
-CMD ["sh", "-c", "touch database/database.sqlite && php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=${PORT:-8000}"]
+CMD ["sh", "-c", "php artisan serve --no-reload --host=0.0.0.0 --port=${PORT:-8000}"]
