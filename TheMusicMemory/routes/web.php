@@ -33,8 +33,10 @@ Route::prefix('user')->middleware(AuthenticateMyUser::class)->group(function () 
 
 	Route::get('/search', [AlbumController::class, 'searchGlobal'])->name('search');
 	Route::get('/albums/{albumId}', [AlbumController::class, 'searchOneAlbum'])->name('search_one');
+	
 
 	Route::post('/user/addalbum/{albumId}', [UserController::class, 'addAlbum'])->name('add_album');
+	Route::get('/collection', [UserController::class, 'getUserCollection'])->name('user_collection');
 	Route::post('/changepassword', [UserController::class, 'updatePassword'])->name('user_changepassword');
 	Route::delete('/deleteuser', [UserController::class, 'delete'])->name('user_deleteuser');
 	Route::post('/signout', [UserController::class, 'disconnect'])->name('user_signout');

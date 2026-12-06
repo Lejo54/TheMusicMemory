@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 use App\Services\UserDatabase;
 use Illuminate\Support\Arr;
 
+use App\Services\CatalogClient;
+
 class UserController extends Controller
 {
 	/**************************************************************************
@@ -98,7 +100,8 @@ class UserController extends Controller
 		return to_route('view_account')->with('message', "Album add to collection successfully !");
 	}
 
-	public function deleteAlbum(Request $request, string $albumId){
+	public function deleteAlbum(Request $request, string $albumId)
+	{
 		try {
 			$api = new UserDatabase;
 			$api->deleteAlbumFromCollection($request->session()->get('user_token'), $albumId);
@@ -112,11 +115,31 @@ class UserController extends Controller
 	{
 		try {
 			$api = new UserDatabase;
-			$api->getUserCollection($request->session()->get('user_token'));
+			$data = $api->getUserCollection($request->session()->get('user_token'));
+			$catalog = app(CatalogClient::class);
+
+			$albums = collect($data['albums'] ?? [])->map(function ($row) use ($catalog) {
+				try {
+					$a = $catalog->searchAlbumById($row['albumId']);
+				} catch (\Exception $e) {
+					return null;
+				}
+				return [
+					'id' => $a['id'],
+					'title' => $a['name'],
+					'image' => $a['image'],
+					'artist' => $a['artist_name'],
+					'year' => substr((string) ($a['date'] ?? ''), 0, 4),
+					'tracks' => $a['total_tracks'],
+					'url' => route('search_one', ['albumId' => $a['id']]),
+				];
+			})->filter()->values();
+
+			return response()->json($albums);
 		} catch (\Exception $e) {
-			return to_route('view_account')->with('message', "Failed to fetch collection !" . $e->getMessage() . " Try again.");
+			report($e);
+			return response()->json(['error' => 'Failed to fetch collection.'], 500);
 		}
-		return to_route('view_account');
 	}
 
 	/**************************************************************************

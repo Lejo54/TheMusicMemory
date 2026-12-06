@@ -26,7 +26,8 @@
 					@endphp
 					<div class="col">
 						<div class="tmm-album">
-							<a class="tmm-tile" href="{{ $album['url'] ?? '#' }}" target="_blank" rel="noopener noreferrer">
+							<a class="tmm-tile tmm-album" href="{{ route('search_one', $album['id'])}}" target="_blank"
+								rel="noopener noreferrer">
 								<span class="tmm-album__sleeve">
 									<span class="tmm-album__disc" aria-hidden="true"></span>
 									@if (!empty($album['image']))
@@ -61,7 +62,7 @@
 			<p class="tmm-subtle text-center">No album found</p>
 		@endif
 	</section>
-	
+
 	{{-- ARTISTES --}}
 	<section class="tmm-results" aria-labelledby="artists-title">
 		<h2 id="artists-title" class="tmm-section-title text-center mb-5">Artists</h2>
