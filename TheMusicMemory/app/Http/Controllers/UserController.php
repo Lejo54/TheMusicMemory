@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 
 use App\Services\UserDatabase;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
 
 use App\Services\CatalogClient;
 
@@ -27,9 +28,24 @@ class UserController extends Controller
 		try {
 			$api = new UserDatabase;
 			$result = $api->connectUser($data['login'], $data['password']);
+			if ($result === null) {
+				return to_route('view_signin')->with('message', 'Wrong login or password !');
+			}
 
 		} catch (\Exception $e) {
-			return to_route('view_signin')->with('message', "Login or password incorrect." . $e->getMessage() . "Try again." );
+			return to_route('view_signin')->with('message', "Error !" . $e->getMessage() . "Try again.");
+		}
+
+
+		$token = $result['token'] ?? null;
+		$user = $result['user'] ?? null;
+		if (!is_string($token) || !is_array($user)) {
+			Log::error('Signin: unexpected API response', [
+				'type' => gettype($result),
+				'keys' => is_array($result) ? array_keys($result) : null,
+			]);
+
+			return to_route('view_signin')->with('message', 'Service unavailable. Try later.');
 		}
 
 		$request->session()->regenerate();
