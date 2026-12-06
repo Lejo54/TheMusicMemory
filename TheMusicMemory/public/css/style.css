@@ -608,6 +608,11 @@ h6 {
     }
 }
 
+/* Album badge*/
+.badge{
+    font-size:var(--tmm-fs-sm);
+}
+
 /* 5. COMPOSANTS RÉUTILISABLES
    ========================================================================== */
 .tmm-main {

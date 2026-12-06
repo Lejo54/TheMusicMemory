@@ -42,7 +42,7 @@
             <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-4">
                 @foreach ($albums as $album)
                     <div class="col">
-                        <a class="tmm-tile tmm-album" href="{{ $album['url'] ?? '#' }}" target="_blank" rel="noopener noreferrer">
+                        <a class="tmm-tile tmm-album" href="{{ route('search_one', $album['id'])}}" target="_blank" rel="noopener noreferrer">
                             <span class="tmm-album__sleeve">
                                 <span class="tmm-album__disc" aria-hidden="true"></span>
                                 @if ($album['image'])

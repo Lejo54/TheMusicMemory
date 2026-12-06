@@ -73,9 +73,19 @@ class AlbumController extends Controller
         ));
     }
 
-    public function searchOneAlbum(string $albumId): JsonResponse
+    public function searchOneAlbum(string $albumId)
     {
-        return $this->respond(fn() => $this->spotify->searchAlbumById($albumId));
+        $response = $this->respond(fn() => $this->spotify->searchAlbumById($albumId));
+
+        $payload = $response->getData(true);
+
+        if ($response->getStatusCode() >= 400) {
+            return back()->withErrors(['q' => $payload['message'] ?? 'Erreur lors de la recherche Spotify.']);
+        }
+
+        return view('album', [
+            'album' => collect($payload['data'] ?? [])
+        ]);
     }
 
     /**
