@@ -28,7 +28,9 @@ class UserController extends Controller
 		try {
 			$api = new UserDatabase;
 			$result = $api->connectUser($data['login'], $data['password']);
-
+			if ($result === null) {
+				return to_route('view_signin')->with('message', 'Wrong login or password !');
+			}
 		} catch (\Exception $e) {
 			return to_route('view_signin')->with('message', "Error !" . $e->getMessage() . "Try again.");
 		}
