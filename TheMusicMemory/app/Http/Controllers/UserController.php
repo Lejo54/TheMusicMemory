@@ -24,11 +24,12 @@ class UserController extends Controller
 			'password' => ['required', 'string', 'max:100'],
 		]);
 
-		$api = new UserDatabase;
-		$result = $api->connectUser($data['login'], $data['password']);
+		try {
+			$api = new UserDatabase;
+			$result = $api->connectUser($data['login'], $data['password']);
 
-		if (!$result) {
-			return to_route('view_signin')->with('message', "Login ou mot de passe incorrect.");
+		} catch (\Exception $e) {
+			return to_route('view_signin')->with('message', "Login or password incorrect." . $e->getMessage() . "Try again." );
 		}
 
 		$request->session()->regenerate();
@@ -36,7 +37,6 @@ class UserController extends Controller
 			'user_token' => $result['token'],
 			'user' => Arr::only($result['user'], ['id', 'login']),
 		]);
-
 		return to_route('view_account');
 	}
 
