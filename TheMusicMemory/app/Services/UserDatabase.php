@@ -67,6 +67,23 @@ class UserDatabase
         }
     }
 
+    public function changePassword(string $jwt, string $newPwd)
+    {
+        if (!$this->checkPassword($newPwd)) {
+            throw new Exception("Password invalid: Minimum 12 characters, 1 capital letter, 1 special character and 1 number !");
+        }
+
+        try {
+            return $this->patch('/me', ['password' => $newPwd], $jwt);
+        } catch (RequestException $e) {
+            if ($e->response->status() === 401) {
+                Log::warning('API change password 401', ['message' => $e->response->json('message')]);
+                return null;
+            }
+            throw $e;
+        }
+    }
+
     public function addAlbumToCollection(string $jwt, string $albumId)
     {
         try {
@@ -125,6 +142,11 @@ class UserDatabase
     private function delete(string $path, ?array $data = [], ?string $jwt = null)
     {
         return $this->client($jwt)->delete(self::API_URL . $path, $data)->throw();
+    }
+
+    private function patch(string $path, ?array $data = [], string $jwt)
+    {
+        return $this->client($jwt)->patch(self::API_URL . $path, $data)->throw();
     }
     private function getToken(): string
     {
