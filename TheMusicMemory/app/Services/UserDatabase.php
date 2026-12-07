@@ -42,7 +42,7 @@ class UserDatabase
             throw new Exception("Login invalid: Minimum 5 characters !");
         }
         if (!$this->checkPassword($pwd)) {
-            throw new Exception("Password invalid: Minimum 12 characters, 1 special character or number !");
+            throw new Exception("Password invalid: Minimum 12 characters, 1 capital letter, 1 special character and 1 number !");
         }
 
         try {
@@ -62,6 +62,23 @@ class UserDatabase
         } catch (RequestException $e) {
             if ($e->response->status() === 401) {
                 Log::warning('API signin 401', ['message' => $e->response->json('message')]);
+                return null;
+            }
+            throw $e;
+        }
+    }
+
+    public function changePassword(string $jwt, string $newPwd)
+    {
+        if (!$this->checkPassword($newPwd)) {
+            throw new Exception("Password invalid: Minimum 12 characters, 1 capital letter, 1 special character and 1 number !");
+        }
+
+        try {
+            return $this->patch('/me', ['password' => $newPwd], $jwt);
+        } catch (RequestException $e) {
+            if ($e->response->status() === 401) {
+                Log::warning('API change password 401', ['message' => $e->response->json('message')]);
                 return null;
             }
             throw $e;
@@ -94,8 +111,12 @@ class UserDatabase
 
     public function getUserCollection(string $jwt)
     {
+        $key = "user:collection:" . $jwt;
         try {
-             return $this->get('/me/albums',jwt:$jwt)->json();
+            return Cache::remember($key, $this->cacheTtl, function () use ($jwt) {
+                $data = $this->get('/me/albums', jwt: $jwt)->json();
+                return $data;
+            });
         } catch (RequestException $e) {
             if ($e->response->status() === 401) {
                 return null;
@@ -123,12 +144,17 @@ class UserDatabase
     {
         return $this->client($jwt)->delete(self::API_URL . $path, $data)->throw();
     }
-    private function getToken(): string
-{
-    if ($this->APItoken === '') {
-        throw new RuntimeException('API key TheMusicMemory not found in config.');
-    }
 
-    return $this->APItoken;
-}
+    private function patch(string $path, ?array $data = [], string $jwt)
+    {
+        return $this->client($jwt)->patch(self::API_URL . $path, $data)->throw();
+    }
+    private function getToken(): string
+    {
+        if ($this->APItoken === '') {
+            throw new RuntimeException('API key TheMusicMemory not found in config.');
+        }
+
+        return $this->APItoken;
+    }
 }
