@@ -93,10 +93,9 @@ class UserController extends Controller
 		if ($request->newpassword != $request->confirmpassword)
 			return to_route('view_settings')->with('message', "Error: passwords are different.");
 
-		$request->user()->password = password_hash($request->newpassword, PASSWORD_DEFAULT);
-		;
 		try {
-			$request->user()->save();
+			$api = new UserDatabase;
+			$api->changePassword($request->session()->get('user_token'), $request->newpassword);
 		} catch (\Exception $e) {
 			return to_route('view_settings')->with('message', "Password modification failed. Try again.");
 		}
