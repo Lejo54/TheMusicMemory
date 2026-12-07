@@ -14,7 +14,7 @@
 
 	<h1 class="tmm-page-title">Results for « {{ $q }} »</h1>
 
-	{{-- ALBUMS  --}}
+	{{-- ALBUMS --}}
 	<section class="tmm-results" aria-labelledby="albums-title">
 		<h2 id="albums-title" class="tmm-section-title text-center mb-5">Albums</h2>
 
@@ -31,7 +31,8 @@
 
 					<div class="col">
 						<div class="tmm-album">
-							<a class="tmm-tile" href="{{ $album['url'] ?? '#' }}" target="_blank" rel="noopener noreferrer">
+							<a class="tmm-tile tmm-album" href="{{ route('search_one', $album['id'])}}" 
+								rel="noopener noreferrer">
 								<span class="tmm-album__sleeve">
 									<span class="tmm-album__disc" aria-hidden="true"></span>
 									@if (!empty($album['image']))
@@ -41,7 +42,8 @@
 									@endif
 								</span>
 								<span class="tmm-tile__name">{{ $album['name'] }}</span>
-								<span class="tmm-tile__meta">{{ $album['artist'] ?? '' }}@if (!empty($album['year'])) · {{ $album['year'] }}@endif</span>
+								<span class="tmm-tile__meta">{{ $album['artist'] ?? '' }}@if (!empty($album['year'])) ·
+								{{ $album['year'] }}@endif</span>
 							</a>
 
 							{{-- Bouton "+" : UserController::addAlbum (POST). Non connecté -> page de connexion --}}
@@ -78,7 +80,7 @@
 			<div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-4">
 				@foreach ($artists as $artist)
 					<div class="col">
-						<a class="tmm-tile" href="{{ $artist['url'] ?? '#' }}" target="_blank" rel="noopener noreferrer">
+						<a class="tmm-tile" href="{{ $artist['url'] ?? '#' }}" rel="noopener noreferrer">
 							@if (!empty($artist['image']))
 								<img class="tmm-tile__img" src="{{ $artist['image'] }}" alt="" loading="lazy">
 							@else
@@ -93,7 +95,5 @@
 			<p class="tmm-subtle text-center">No artist found</p>
 		@endif
 	</section>
-
-
 
 @endsection

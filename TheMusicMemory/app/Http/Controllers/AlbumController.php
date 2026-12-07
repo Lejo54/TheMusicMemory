@@ -58,9 +58,6 @@ class AlbumController extends Controller
             }
         }
 
-        dd($owned);
-
-
         return view('research', [
             'q' => $data['q'],
             'artists' => collect($payload['data']['artists'] ?? []),
