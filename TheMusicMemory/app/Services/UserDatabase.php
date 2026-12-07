@@ -126,8 +126,12 @@ class UserDatabase
     {
         return $this->client($jwt)->delete(self::API_URL . $path, $data)->throw();
     }
-    private function getToken()
+    private function getToken(): string
     {
+        if ($this->APItoken === '') {
+            throw new RuntimeException('API key TheMusicMemory not found in config.');
+        }
+
         return $this->APItoken;
     }
 }
