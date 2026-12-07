@@ -94,8 +94,12 @@ class UserDatabase
 
     public function getUserCollection(string $jwt)
     {
+        $key = "user:collection:" . $jwt;
         try {
-             return $this->get('/me/albums',jwt:$jwt)->json();
+            return Cache::remember($key, $this->cacheTtl, function () use ($jwt) {
+                $data = $this->get('/me/albums', jwt: $jwt)->json();
+                return $data;
+            });
         } catch (RequestException $e) {
             if ($e->response->status() === 401) {
                 return null;
@@ -124,11 +128,11 @@ class UserDatabase
         return $this->client($jwt)->delete(self::API_URL . $path, $data)->throw();
     }
     private function getToken(): string
-{
-    if ($this->APItoken === '') {
-        throw new RuntimeException('API key TheMusicMemory not found in config.');
-    }
+    {
+        if ($this->APItoken === '') {
+            throw new RuntimeException('API key TheMusicMemory not found in config.');
+        }
 
-    return $this->APItoken;
-}
+        return $this->APItoken;
+    }
 }
