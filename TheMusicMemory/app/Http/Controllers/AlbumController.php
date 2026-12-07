@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 use App\Services\CatalogClient;
-use Psy\Util\Json;
+use App\Services\UserDatabase;
 
 class AlbumController extends Controller
 {
@@ -42,10 +42,30 @@ class AlbumController extends Controller
             return back()->withErrors(['q' => $payload['message'] ?? 'Erreur lors de la recherche Spotify.']);
         }
 
+        $owned = [];
+        if ($token = $request->session()->get('user_token')) {
+            try {
+                $collection = (new UserDatabase)->getUserCollection($token);
+
+                $owned = collect($collection['albums'] ?? [])
+                    ->pluck('albumId')
+                    ->filter()
+                    ->values()
+                    ->all();
+            } catch (\Exception $e) {
+                // Pas bloquant : on affiche simplement les « + », mais on garde une trace
+                Log::warning('Collection fetch failed', ['message' => $e->getMessage()]);
+            }
+        }
+
+        dd($owned);
+
+
         return view('research', [
             'q' => $data['q'],
             'artists' => collect($payload['data']['artists'] ?? []),
             'albums' => collect($payload['data']['albums'] ?? []),
+            'owned' => $owned,
         ]);
     }
     public function searchArtists(Request $request): JsonResponse

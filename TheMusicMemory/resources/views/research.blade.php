@@ -13,7 +13,8 @@
 	@endif
 
 	<h1 class="tmm-page-title">Results for « {{ $q }} »</h1>
-	{{-- ALBUMS (pochette + vinyle qui sort au survol + bouton d'ajout à la collection) --}}
+
+	{{-- ALBUMS  --}}
 	<section class="tmm-results" aria-labelledby="albums-title">
 		<h2 id="albums-title" class="tmm-section-title text-center mb-5">Albums</h2>
 
@@ -23,11 +24,14 @@
 					@php
 						// L'id Spotify est le dernier segment de l'URL de l'album si le service ne le fournit pas
 						$albumId = $album['id'] ?? basename((string) ($album['url'] ?? ''));
+
+						// $owned = ids des albums déjà dans la collection (passé par le contrôleur)
+						$isOwned = in_array($albumId, $owned ?? [], true);
 					@endphp
+
 					<div class="col">
 						<div class="tmm-album">
-							<a class="tmm-tile tmm-album" href="{{ route('search_one', $album['id'])}}" target="_blank"
-								rel="noopener noreferrer">
+							<a class="tmm-tile" href="{{ $album['url'] ?? '#' }}" target="_blank" rel="noopener noreferrer">
 								<span class="tmm-album__sleeve">
 									<span class="tmm-album__disc" aria-hidden="true"></span>
 									@if (!empty($album['image']))
@@ -37,13 +41,16 @@
 									@endif
 								</span>
 								<span class="tmm-tile__name">{{ $album['name'] }}</span>
-								<span class="tmm-tile__meta">{{ $album['artist'] ?? '' }}@if (!empty($album['year'])) ·
-								{{ $album['year'] }}@endif</span>
+								<span class="tmm-tile__meta">{{ $album['artist'] ?? '' }}@if (!empty($album['year'])) · {{ $album['year'] }}@endif</span>
 							</a>
 
-							{{-- Bouton "+" : Ajouter un album a la collection--}}
-							@if (session()->has('user'))
-								<form class="tmm-album__add" method="POST" action="{{ route('add_album', $album['id']) }}">
+							{{-- Bouton "+" : UserController::addAlbum (POST). Non connecté -> page de connexion --}}
+							@if (session()->has('user') && $isOwned)
+								<span class="tmm-album__add tmm-add--owned" role="img"
+									aria-label="« {{ $album['name'] }} » is already in your collection"
+									title="Already in your collection">✓</span>
+							@elseif (session()->has('user'))
+								<form class="tmm-album__add" method="POST" action="{{ route('add_album', $albumId) }}">
 									@csrf
 									<button class="btn btn-primary tmm-add" type="submit"
 										aria-label="Add « {{ $album['name'] }} » to my collection"
