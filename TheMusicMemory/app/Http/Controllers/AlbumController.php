@@ -105,18 +105,28 @@ class AlbumController extends Controller
         ]);
     }
 
-    public function searchArtistAlbums(string $albumId)
+    public function searchArtistAlbums(Request $request, string $artistId)
     {
-        $response = $this->respond(fn() => $this->spotify->searchArtistAlbums($albumId));
+        $data = $request->validate([
+            'offset' => ['nullable', 'integer', 'min:0', 'max:990'],
+        ]);
+        $offset = (int) ($data['offset'] ?? 0);
+
+        $response = $this->respond(fn() => [
+            'artist' => $this->spotify->getArtist($artistId),
+            'discography' => $this->spotify->searchArtistAlbums($artistId, $offset, 10),
+        ]);
 
         $payload = $response->getData(true);
 
         if ($response->getStatusCode() >= 400) {
-            return back()->withErrors(['q' => $payload['message'] ?? 'Erreur lors de la recherche Spotify.']);
+            return back()->withErrors(['q' => $payload['error'] ?? 'Erreur lors de la recherche Spotify.']);
         }
 
         return view('artist', [
-            'albums' => collect($payload['data'] ?? [])
+            'artist' => $payload['data']['artist'],
+            'discography' => $payload['data']['discography'],
+            'offset' => $offset,
         ]);
     }
 

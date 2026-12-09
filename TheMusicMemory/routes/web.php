@@ -26,12 +26,11 @@ Route::prefix('user')->middleware(AuthenticateMyUser::class)->group(function () 
 	Route::view('/account', 'account')->name('view_account');
 	Route::view('/settings', 'settings')->name('view_settings');
 	Route::view('/wishlist', 'wishlist')->name('view_wishlist');
-	Route::view('/research', 'research')->name('view_research');
-	Route::view('/album', 'album')->name('view_album');
 
+	// Pages avec données (contrôleur)
 	Route::get('/search', [AlbumController::class, 'searchGlobal'])->name('search');
-	Route::get('/albums/{albumId}', [AlbumController::class, 'searchOneAlbum'])->name('search_one');
-	
+	Route::get('/albums/{albumId}', [AlbumController::class, 'searchOneAlbum'])->name('view_album');
+	Route::get('/artists/{artistId}', [AlbumController::class, 'searchArtistAlbums'])->name('view_artist');
 
 	Route::post('/user/addalbum/{albumId}', [UserController::class, 'addAlbum'])->name('add_album');
 	Route::get('/collection', [UserController::class, 'getUserCollection'])->name('user_collection');

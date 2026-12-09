@@ -143,6 +143,23 @@ class CatalogClient
 
     }
 
+    public function getArtist(string $id): array
+{
+    $key = 'spotify:artist:' . $id;
+
+    return Cache::remember($key, $this->cacheTtl, function () use ($id) {
+        $a = $this->get('/artists/' . rawurlencode($id));
+
+        return [
+            'id'          => $a['id'],
+            'name'        => $a['name'],
+            'genres'      => $a['genres'] ?? [],
+            'image'       => $a['images'][0]['url'] ?? null,
+            'spotify_url' => $a['external_urls']['spotify'] ?? null,
+        ];
+    });
+}
+
     public function searchAlbumById(string $id): array
     {
         $key = 'spotify:album:' . $id . ':' . $this->market;
