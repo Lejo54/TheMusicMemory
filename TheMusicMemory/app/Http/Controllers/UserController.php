@@ -145,10 +145,9 @@ class UserController extends Controller
 					'artist' => $a['artist_name'],
 					'year' => substr((string) ($a['date'] ?? ''), 0, 4),
 					'tracks' => $a['total_tracks'],
-					'url' => route('search_one', ['albumId' => $a['id']]),
+					'url' => route('view_album', ['albumId' => $a['id']]),
 				];
 			})->filter()->values();
-
 			return response()->json($albums);
 		} catch (\Exception $e) {
 			report($e);
