@@ -108,9 +108,6 @@ La palette est mesurée sur l'image de fond du projet : un charbon et sept bande
 
 ## Feuille de route
 
-- [ ] Brancher la recherche : le champ de la barre n'a pas encore de destination
-- [ ] Alimenter le carrousel depuis la base de données (`@json` côté vue)
-- [ ] Passer `admin/signout` en POST et `admin/deleteuser` en DELETE, avec protection CSRF
 - [ ] Vérifier que le groupe `admin/*` est protégé par le middleware `auth`
 - [ ] Limiter les tentatives sur `authenticate` et `adduser` (`throttle`)
 - [ ] Demander le mot de passe avant la suppression d'un compte
