@@ -108,14 +108,16 @@ class UserDatabase
         }
     }
 
-    public function getUserCollection(string $jwt)
+    public function getUserCollection(string $jwt, bool $toRefresh)
     {
         $key = "user:collection:" . $jwt;
         try {
-            return Cache::remember($key, $this->cacheTtl, function () use ($jwt) {
-                $data = $this->get('/me/albums', jwt: $jwt)->json();
-                return $data;
-            });
+            if($toRefresh)
+                return Cache::remember($key, $this->cacheTtl, function () use ($jwt) {
+                    $data = $this->get('/me/albums', jwt: $jwt)->json();
+                    return $data;
+                });
+            return $this->get('/me/albums', jwt: $jwt)->json();
         } catch (RequestException $e) {
             if ($e->response->status() === 401) {
                 return null;
