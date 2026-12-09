@@ -129,7 +129,7 @@ class UserController extends Controller
 	{
 		try {
 			$api = new UserDatabase;
-			$data = $api->getUserCollection($request->session()->get('user_token'));
+			$data = $api->getUserCollection($request->session()->get('user_token'),false);
 			$catalog = app(CatalogClient::class);
 
 			$albums = collect($data['albums'] ?? [])->map(function ($row) use ($catalog) {
