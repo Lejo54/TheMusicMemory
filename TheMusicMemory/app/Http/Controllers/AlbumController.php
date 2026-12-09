@@ -45,7 +45,7 @@ class AlbumController extends Controller
         $owned = [];
         if ($token = $request->session()->get('user_token')) {
             try {
-                $collection = (new UserDatabase)->getUserCollection($token);
+                $collection = (new UserDatabase)->getUserCollection($token,true);
 
                 $owned = collect($collection['albums'] ?? [])
                     ->pluck('albumId')
