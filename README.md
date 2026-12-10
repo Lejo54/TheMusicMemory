@@ -46,7 +46,7 @@
 | Styles | CSS personnalisé basé sur des variables (`public/css/style.css`) |
 | Scripts | JavaScript natif|
 | Polices | Caprasimo (titres) et Instrument Sans (texte), via Google Fonts |
-| Base de données | [à compléter] |
+| Base de données | [Spotify](https://developer.spotify.com/personal/documentation/web-api) <br> Notre [API](https://github.com/toki-tofu/TheMusicMemoryAPI) personelle |
 
 ## Architecture
 
