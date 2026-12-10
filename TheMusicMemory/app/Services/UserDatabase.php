@@ -108,22 +108,39 @@ class UserDatabase
         }
     }
 
-    public function getUserCollection(string $jwt, bool $toRefresh)
+    private function collectionKey(string $jwt): string
     {
-        $key = "user:collection:" . $jwt;
+        return 'user:collection:' . hash('sha256', $jwt);
+    }
+
+    public function getUserCollection(string $jwt, bool $toRefresh = false): ?array
+    {
+        $key = $this->collectionKey($jwt);
+
+        if (!$toRefresh) {
+            $cached = Cache::get($key);
+            if (is_array($cached)) {
+                return $cached;
+            }
+        }
+
         try {
-            if($toRefresh)
-                return Cache::remember($key, $this->cacheTtl, function () use ($jwt) {
-                    $data = $this->get('/me/albums', jwt: $jwt)->json();
-                    return $data;
-                });
-            return $this->get('/me/albums', jwt: $jwt)->json();
+            $data = $this->get('/me/albums', jwt: $jwt)->json();
         } catch (RequestException $e) {
             if ($e->response->status() === 401) {
+                Cache::forget($this->collectionKey($jwt));
                 return null;
             }
             throw $e;
         }
+
+        if (!is_array($data)) {
+            return null;
+        }
+
+        Cache::put($key, $data, $this->cacheTtl);
+
+        return $data;
     }
     private function client(?string $jwt = null): PendingRequest
     {

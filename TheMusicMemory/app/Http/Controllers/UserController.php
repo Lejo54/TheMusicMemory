@@ -52,6 +52,13 @@ class UserController extends Controller
 			'user_token' => $result['token'],
 			'user' => Arr::only($result['user'], ['id', 'login']),
 		]);
+
+		$api = new UserDatabase;
+		$data = $api->getUserCollection($request->session()->get('user_token'), false);
+
+		$collection = $this->collectionData($data);
+
+		$request->session()->put('collection', $collection);
 		return to_route('view_account');
 	}
 
@@ -103,11 +110,37 @@ class UserController extends Controller
 		return to_route('view_account')->with('message', "Password successfully updated.");
 	}
 
+	private function collectionData(array $data)
+	{
+		$catalog = app(CatalogClient::class);
+		$collection = collect($data['albums'] ?? [])->map(function ($row) use ($catalog) {
+			try {
+				$a = $catalog->searchAlbumById($row['albumId']);
+			} catch (\Exception $e) {
+				return null;
+			}
+			return [
+				'id' => $a['id'],
+				'title' => $a['name'],
+				'image' => $a['image'],
+				'artist' => $a['artist_name'],
+				'year' => substr((string) ($a['date'] ?? ''), 0, 4),
+				'tracks' => $a['total_tracks'],
+				'url' => route('view_album', ['albumId' => $a['id']]),
+			];
+		})->filter()->values();
+
+		return $collection;
+
+	}
 	public function addAlbum(Request $request, string $albumId)
 	{
 		try {
 			$api = new UserDatabase;
 			$api->addAlbumToCollection($request->session()->get('user_token'), $albumId);
+			$data = $api->getUserCollection($request->session()->get('user_token'), true);
+			$collection = $this->collectionData($data);
+			$request->session()->put('collection', $collection);
 		} catch (\Exception $e) {
 			return to_route('view_account')->with('message', "Failed to add album !" . $e->getMessage() . " Try again or later.");
 		}
@@ -119,6 +152,9 @@ class UserController extends Controller
 		try {
 			$api = new UserDatabase;
 			$api->deleteAlbumFromCollection($request->session()->get('user_token'), $albumId);
+			$data = $api->getUserCollection($request->session()->get('user_token'), true);
+			$collection = $this->collectionData($data);
+			$request->session()->put('collection', $collection);
 		} catch (\Exception $e) {
 			return to_route('view_account')->with('message', "Failed to delete album !" . $e->getMessage() . " Try again or later.");
 		}
@@ -130,25 +166,11 @@ class UserController extends Controller
 		try {
 			$api = new UserDatabase;
 			$data = $api->getUserCollection($request->session()->get('user_token'), false);
-			$catalog = app(CatalogClient::class);
 
-			$albums = collect($data['albums'] ?? [])->map(function ($row) use ($catalog) {
-				try {
-					$a = $catalog->searchAlbumById($row['albumId']);
-				} catch (\Exception $e) {
-					return null;
-				}
-				return [
-					'id' => $a['id'],
-					'title' => $a['name'],
-					'image' => $a['image'],
-					'artist' => $a['artist_name'],
-					'year' => substr((string) ($a['date'] ?? ''), 0, 4),
-					'tracks' => $a['total_tracks'],
-					'url' => route('view_album', ['albumId' => $a['id']]),
-				];
-			})->filter()->values();
-			return response()->json($albums);
+			$collection = $this->collectionData($data);
+
+			$request->session()->put('collection', $collection);
+			return response()->json($collection);
 		} catch (\Exception $e) {
 			report($e);
 			return response()->json(['error' => 'Failed to fetch collection.'], 500);
