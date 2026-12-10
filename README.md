@@ -32,11 +32,9 @@
 |:---:|---|
 | Disponible | Inscription et connexion |
 | Disponible | Espace compte : changement de mot de passe, déconnexion, suppression du compte |
-| Disponible | Barre de recherche |
+| Disponible | Barre de recherche d'albums et d'artistes|
 | Disponible | Onglets Albums, Musiques, Wishlist et Amis |
-| Démo | Carrousel 3D des albums (données de démonstration) |
-| À venir | Recherche d'albums et d'artistes |
-| À venir | Collection alimentée par la base de données |
+| Disponible | Carrousel 3D des albums |
 
 ## Stack technique
 
@@ -111,8 +109,11 @@ La palette est mesurée sur l'image de fond du projet : un charbon et sept bande
 - [ ] Vérifier que le groupe `admin/*` est protégé par le middleware `auth`
 - [ ] Limiter les tentatives sur `authenticate` et `adduser` (`throttle`)
 - [ ] Demander le mot de passe avant la suppression d'un compte
-- [ ] Renommer le préfixe `admin/` : il désigne l'espace utilisateur, pas une administration
 - [ ] Héberger et compresser les images (`background.jpg`, pochettes)
+- [ ] Terms of service
+- [ ] Wishlist
+- [ ] Noter les albums
+- [ ] Vitrine de compte
 
 ## Licence et auteur
 
