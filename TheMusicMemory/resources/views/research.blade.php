@@ -51,7 +51,7 @@
 									aria-label="« {{ $album['name'] }} » is already in your collection"
 									title="Already in your collection">✓</span>
 								<form class="tmm-album__add" method="POST" action="{{ route('delete_album', $albumId) }}">
-									@csrfg
+									@csrf
 									<button class="btn btn-primary tmm-add" type="submit"
 										aria-label="Delete « {{ $album['name'] }} » from my collection"
 										title="Delete from my collection">-</button>
