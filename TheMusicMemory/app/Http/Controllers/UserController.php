@@ -109,9 +109,9 @@ class UserController extends Controller
 			$api = new UserDatabase;
 			$api->addAlbumToCollection($request->session()->get('user_token'), $albumId);
 		} catch (\Exception $e) {
-			return to_route('view_account')->with('message', "Failed to add album !" . $e->getMessage() . " Try again.");
+			return to_route('view_account')->with('message', "Failed to add album !" . $e->getMessage() . " Try again or later.");
 		}
-		return to_route('view_account')->with('message', "Album add to collection successfully !");
+		return to_route('view_account')->with('message', "Album successfully added to the collection!");
 	}
 
 	public function deleteAlbum(Request $request, string $albumId)
@@ -120,16 +120,16 @@ class UserController extends Controller
 			$api = new UserDatabase;
 			$api->deleteAlbumFromCollection($request->session()->get('user_token'), $albumId);
 		} catch (\Exception $e) {
-			return to_route('view_account')->with('message', "Failed to delete album !" . $e->getMessage() . " Try again.");
+			return to_route('view_account')->with('message', "Failed to delete album !" . $e->getMessage() . " Try again or later.");
 		}
-		return to_route('view_account')->with('message', "Album delete from collection successfully !");
+		return to_route('view_account')->with('message', "album successfully deleted from the collection!");
 	}
 
 	public function getUserCollection(Request $request)
 	{
 		try {
 			$api = new UserDatabase;
-			$data = $api->getUserCollection($request->session()->get('user_token'),false);
+			$data = $api->getUserCollection($request->session()->get('user_token'), false);
 			$catalog = app(CatalogClient::class);
 
 			$albums = collect($data['albums'] ?? [])->map(function ($row) use ($catalog) {
