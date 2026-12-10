@@ -13,24 +13,29 @@
         root.replaceChildren(p);
     };
 
-    // ---- 1. Données : chargement de la collection ----
+    // ---- 1. Données : lues dans data-albums (remplies depuis la session) ----
     let raw;
     try {
-        const res = await fetch(root.dataset.url, {
-            headers: { Accept: "application/json" },
-            credentials: "same-origin",
-        });
-        if (!res.ok) throw new Error(res.status);
-        raw = await res.json();
-    } catch {
-        showMessage("Impossible de charger ta collection pour le moment.");
+        raw = JSON.parse(root.dataset.albums || "[]");
+    } catch (err) {
+        console.error("Collection illisible :", err);
+        showMessage("Impossible de lire ta collection pour le moment.");
         return;
     }
 
-    const slides = (Array.isArray(raw) ? raw : []).map((a) => ({
+    // Tolère un tableau JSON ou un objet indexé (voir note plus bas)
+    const list = Array.isArray(raw) ? raw : Object.values(raw ?? {});
+
+    if (!Array.isArray(raw)) {
+        console.error("data-albums : tableau attendu, reçu :", raw);
+        showMessage("Impossible de lire ta collection pour le moment.");
+        return;
+    }
+    const slides = list.map((a) => ({
         src: a.image ?? "",
         alt: `Pochette de ${a.title}`,
         title: a.title ?? "Sans titre",
+        subtitle: a.subtitle ?? "",
         year: a.year || "—",
         artist: a.artist || "—",
         tracks: a.tracks ?? "—",
