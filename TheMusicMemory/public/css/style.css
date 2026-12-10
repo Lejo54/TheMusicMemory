@@ -809,14 +809,81 @@ h6 {
     opacity: 1; /* même avec une souris, on voit d'un coup d'œil ce qu'on possède */
 }
 
-/* Message après un ajout */
-.tmm-flash {
-    margin-bottom: var(--tmm-space-5);
-    padding: var(--tmm-space-3) var(--tmm-space-4);
+/* MESSAGES (succès / erreur) : étiquette 70s
+   Carte à ombre dure, bandes de l'image sur le bord gauche (même motif que
+   la barre du haut, couché à la verticale), pastille carrée "✓" ou "!". */
+.alert.tmm-message {
+    --tmm-msg-color: var(--tmm-sage);
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--tmm-space-4);
+    width: min(100%, 48rem);
+    margin: var(--tmm-space-5) auto;
+    padding: var(--tmm-space-3) var(--tmm-space-4) var(--tmm-space-3)
+        calc(var(--tmm-stripe-h) + var(--tmm-space-4));
     background: var(--tmm-surface);
-    border: var(--tmm-border-w) solid var(--tmm-sage);
-    box-shadow: 4px 4px 0 var(--tmm-sage);
+    color: var(--tmm-text);
+    border: var(--tmm-border-w) solid var(--tmm-msg-color);
+    border-radius: 0;
+    box-shadow: 6px 6px 0 var(--tmm-msg-color);
+    animation: tmm-message-in 0.3s var(--tmm-ease);
+}
+
+.alert.tmm-message--error {
+    --tmm-msg-color: var(--tmm-danger);
+}
+
+.tmm-message__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    background: var(--tmm-msg-color);
+    color: var(--tmm-primary-ink);
+    border: var(--tmm-border-w) solid var(--tmm-primary-ink);
+    font-family: var(--tmm-font-display);
+    font-size: 1.3rem;
+    line-height: 1;
+}
+
+.tmm-message__text {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
     font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.tmm-message__close {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    background: transparent;
+    color: var(--tmm-text);
+    border: var(--tmm-border-w) solid var(--tmm-line-strong);
+    border-radius: 0;
+    font-size: 1.3rem;
+    line-height: 1;
+    transition:
+        background-color var(--tmm-dur) var(--tmm-ease),
+        border-color var(--tmm-dur) var(--tmm-ease);
+}
+
+.tmm-message__close:hover {
+    background: var(--tmm-surface-2);
+    border-color: var(--tmm-text);
+}
+
+@keyframes tmm-message-in {
+    from {
+        opacity: 0;
+        transform: translate(-8px, -8px);
+    }
 }
 
 /* 6. ACCESSIBILITÉ ET MOUVEMENT RÉDUIT
