@@ -26,6 +26,8 @@
 
 **The Music Memory** est une application web Laravel qui permet à chaque utilisateur de constituer sa collection d'albums qu'il possède et de suivre sa wishlist. L'interface s'appuie sur une identité visuelle inspirée des années 70 : bandes colorées, ombres dures et typographie à empattements arrondis.
 
+Lien de notre API reliée à ce projet https://github.com/toki-tofu/TheMusicMemoryAPI
+
 ## Fonctionnalités
 
 | État | Fonctionnalité |
