@@ -31,8 +31,7 @@
 
 					<div class="col">
 						<div class="tmm-album">
-							<a class="tmm-tile tmm-album" href="{{ route('view_album', $album['id'])}}" 
-								rel="noopener noreferrer">
+							<a class="tmm-tile tmm-album" href="{{ route('view_album', $album['id'])}}" rel="noopener noreferrer">
 								<span class="tmm-album__sleeve">
 									<span class="tmm-album__disc" aria-hidden="true"></span>
 									@if (!empty($album['image']))
@@ -51,6 +50,12 @@
 								<span class="tmm-album__add tmm-add--owned" role="img"
 									aria-label="« {{ $album['name'] }} » is already in your collection"
 									title="Already in your collection">✓</span>
+								<form class="tmm-album__add" method="POST" action="{{ route('delete_album', $albumId) }}">
+									@csrf
+									<button class="btn btn-primary tmm-add" type="submit"
+										aria-label="Delete « {{ $album['name'] }} » from my collection"
+										title="Delete from my collection">-</button>
+								</form>
 							@elseif (session()->has('user'))
 								<form class="tmm-album__add" method="POST" action="{{ route('add_album', $albumId) }}">
 									@csrf

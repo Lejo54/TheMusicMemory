@@ -61,7 +61,6 @@ class UserDatabase
             return $this->post('/signin', ['login' => $login, 'password' => $pwd])->json();
         } catch (RequestException $e) {
             if ($e->response->status() === 401) {
-                Log::warning('API signin 401', ['message' => $e->response->json('message')]);
                 return null;
             }
             throw $e;
