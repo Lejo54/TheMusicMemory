@@ -1,11 +1,43 @@
+/**
+ * @file Carrousel 3D de la collection d'albums (page « Ma collection »).
+ *
+ * Attend dans le DOM un élément racine :
+ *   <section data-carousel data-url="/user/collection">
+ *     <div data-stage></div>      conteneur des pochettes
+ *     <div data-caption></div>    légende de l'album actif
+ *     <button data-prev></button> <button data-next></button>
+ *   </section>
+ *
+ * L'URL de data-url doit renvoyer du JSON :
+ *   [{ id, title, image, artist, year, tracks, url }, ...]
+ *
+ * Contrôles : boutons, flèches du clavier, glissement tactile/souris, clic sur une pochette.
+ */
+
+/**
+ * @typedef {Object} Slide
+ * @property {string} src           URL de la pochette
+ * @property {string} alt           Texte alternatif
+ * @property {string} title         Titre de l'album
+ * @property {string} year          Année de sortie
+ * @property {string} artist        Nom de l'artiste
+ * @property {string|number} tracks Nombre de pistes
+ * @property {string} url           Lien vers la fiche album
+ */
+
 (async () => {
     const root = document.querySelector("[data-carousel]");
-    if (!root) return;
+    if (!root) return; // page sans carrousel : on ne fait rien
 
     const stage = root.querySelector("[data-stage]");
     const caption = root.querySelector("[data-caption]");
-    const nav = root.querySelector(".tmm-carousel__nav");
 
+    /**
+     * Remplace tout le carrousel par un message (erreur ou collection vide).
+     * Utilise textContent : pas de risque d'injection HTML.
+     * @param {string} text Message à afficher
+     * @returns {void}
+     */
     const showMessage = (text) => {
         const p = document.createElement("p");
         p.className = "tmm-subtle text-center";
@@ -27,7 +59,10 @@
         return;
     }
 
+    /** @type {Slide[]} */
     const slides = (Array.isArray(raw) ? raw : []).map((a) => ({
+        // TODO [Syn3] src vaut "" quand il n'y a pas de pochette : img.src = "" recharge la page
+        //              courante dans certains navigateurs. Utiliser une image de remplacement.
         src: a.image ?? "",
         alt: `Pochette de ${a.title}`,
         title: a.title ?? "Sans titre",
@@ -45,8 +80,8 @@
     }
 
     // ---- 2. Création des images ----
-    let active = 0;
-    let moved = false;
+    let active = 0; // index de la pochette au centre
+    let moved = false; // vrai juste après un glissement, pour ignorer le clic qui suit
 
     const imgs = slides.map((s, i) => {
         const img = document.createElement("img");
@@ -57,8 +92,8 @@
         img.tabIndex = 0;
         img.addEventListener("click", () => {
             if (moved) return; // fin d'un glissement, pas un vrai clic
-            if (i === active) location.href = s.url;
-            else go(i);
+            if (i === active) location.href = s.url; // pochette active : ouvre la fiche
+            else go(i); // autre pochette : la ramène au centre
         });
         img.addEventListener("keydown", (e) => {
             if (e.key === "Enter" && i === active) location.href = s.url;
@@ -68,22 +103,43 @@
     });
 
     // ---- 3. Positionnement 3D selon la distance à la slide active ----
+
+    /**
+     * Applique à chaque pochette sa position 3D (selon sa distance à la
+     * pochette active) puis reconstruit la légende de l'album actif.
+     * @returns {void}
+     */
     function render() {
         imgs.forEach((img, i) => {
-            const d = i - active;
+            const d = i - active; // distance signée : < 0 à gauche, > 0 à droite
             const abs = Math.abs(d);
+
+            // Décalage horizontal : 70 px par cran + 110 px d'écart supplémentaire
+            // pour dégager la pochette centrale (Math.sign donne le côté)
             const x = d * 70 + Math.sign(d) * (abs ? 110 : 0);
+
+            // Les pochettes de gauche pivotent vers la droite (+55°), celles de droite
+            // vers la gauche (-55°) ; la pochette active reste à plat
             const rotate = d === 0 ? 0 : d > 0 ? -55 : 55;
+
+            // Profondeur : plus on s'éloigne du centre, plus la pochette recule
             const z = d === 0 ? 0 : -120 - abs * 40;
 
             img.style.transform = `translateX(${x}px) translateZ(${z}px) rotateY(${rotate}deg)`;
-            img.style.zIndex = 100 - abs;
-            img.style.opacity = abs > 4 ? 0 : 1 - abs * 0.15;
-            img.style.pointerEvents = abs > 4 ? "none" : "auto";
-            img.style.filter = d === 0 ? "none" : "brightness(.6)";
+            img.style.zIndex = 100 - abs; // la pochette active passe devant
+            img.style.opacity = abs > 4 ? 0 : 1 - abs * 0.15; // s'estompe puis disparaît
+            img.style.pointerEvents = abs > 4 ? "none" : "auto"; // invisible = non cliquable
+            img.style.filter = d === 0 ? "none" : "brightness(.6)"; // assombrit les voisines
         });
 
         const s = slides[active];
+
+        /**
+         * Construit un bloc « étiquette + valeur » de la légende.
+         * @param {string} label Libellé (ex. « Année »)
+         * @param {string} value Valeur affichée
+         * @returns {HTMLDivElement}
+         */
         const field = (label, value) => {
             const box = document.createElement("div");
             const tag = document.createElement("span");
@@ -95,6 +151,8 @@
         title.textContent = s.title;
         const sub = document.createElement("p");
         sub.className = "tmm-caption__sub";
+        // FIXME [Syn3] s.subtitle n'est jamais défini dans slides : texte « undefined » ou vide.
+        //              Code mort : le supprimer, ou alimenter ce champ.
         sub.textContent = s.subtitle;
         const meta = document.createElement("div");
         meta.className = "tmm-meta";
@@ -106,6 +164,11 @@
         caption.replaceChildren(title, sub, meta);
     }
 
+    /**
+     * Centre la pochette d'index i (bornée à 0..n-1) et rafraîchit l'affichage.
+     * @param {number} i Index demandé
+     * @returns {void}
+     */
     function go(i) {
         active = Math.max(0, Math.min(slides.length - 1, i));
         render();
@@ -114,6 +177,9 @@
     // ---- 4. Contrôles : boutons, clavier, glissement tactile ----
     root.querySelector("[data-prev]").onclick = () => go(active - 1);
     root.querySelector("[data-next]").onclick = () => go(active + 1);
+
+    // Flèches du clavier, sauf quand l'utilisateur tape dans un champ de saisie
+    // (ex. la barre de recherche de la navbar)
     document.addEventListener("keydown", (e) => {
         const t = e.target;
         if (
@@ -125,6 +191,7 @@
         if (e.key === "ArrowRight") go(active + 1);
     });
 
+    // Glissement : seuil de 50 px pour ne pas confondre avec un simple clic
     let startX = null;
     stage.addEventListener("pointerdown", (e) => {
         startX = e.clientX;
@@ -135,10 +202,11 @@
         const dx = e.clientX - startX;
         if (Math.abs(dx) > 50) {
             moved = true;
-            go(active + (dx < 0 ? 1 : -1));
+            go(active + (dx < 0 ? 1 : -1)); // vers la gauche = album suivant
         }
         startX = null;
     });
 
+    // Démarre au milieu de la collection
     go(Math.floor(slides.length / 2));
 })();
