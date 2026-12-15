@@ -71,6 +71,13 @@ class UserController extends Controller
 			'user_token' => $result['token'],
 			'user' => Arr::only($result['user'], ['id', 'login']),
 		]);
+
+		$api = new UserDatabase;
+		$data = $api->getUserCollection($request->session()->get('user_token'), false);
+
+		$collection = $this->collectionData($data);
+
+		$request->session()->put('collection', $collection);
 		return to_route('view_account');
 	}
 
@@ -155,6 +162,9 @@ class UserController extends Controller
 			// TODO [B6] Le retour null (401 = token expiré) est ignoré : faux succès.
 			// TODO [B9] Penser à invalider le cache de collection après l'ajout.
 			$api->addAlbumToCollection($request->session()->get('user_token'), $albumId);
+			$data = $api->getUserCollection($request->session()->get('user_token'), true);
+			$collection = $this->collectionData($data);
+			$request->session()->put('collection', $collection);
 		} catch (\Exception $e) {
 			// TODO [S1] Fuite d'informations via getMessage().
 			return to_route('view_account')->with('message', "Failed to add album !" . $e->getMessage() . " Try again or later.");
@@ -177,6 +187,9 @@ class UserController extends Controller
 			// TODO [B6] Le retour null (401) est ignoré : faux succès.
 			// TODO [B9] Penser à invalider le cache de collection après la suppression.
 			$api->deleteAlbumFromCollection($request->session()->get('user_token'), $albumId);
+			$data = $api->getUserCollection($request->session()->get('user_token'), true);
+			$collection = $this->collectionData($data);
+			$request->session()->put('collection', $collection);
 		} catch (\Exception $e) {
 			// TODO [S1] Fuite d'informations via getMessage().
 			return to_route('view_account')->with('message', "Failed to delete album !" . $e->getMessage() . " Try again or later.");

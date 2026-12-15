@@ -224,10 +224,19 @@ class UserDatabase
             return $this->get('/me/albums', jwt: $jwt)->json();
         } catch (RequestException $e) {
             if ($e->response->status() === 401) {
+                Cache::forget($this->collectionKey($jwt));
                 return null;
             }
             throw $e;
         }
+
+        if (!is_array($data)) {
+            return null;
+        }
+
+        Cache::put($key, $data, $this->cacheTtl);
+
+        return $data;
     }
 
     // FIXME [B8] Aucune méthode de suppression de compte : UserController::delete() appelle

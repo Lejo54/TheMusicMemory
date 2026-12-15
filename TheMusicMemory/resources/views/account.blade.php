@@ -11,8 +11,8 @@
 	<header class="mb-4">
 		<h1 class="tmm-page-title">{{ request()->user()->login }}'s collection</h1>
 	</header>
-
-	<section class="tmm-carousel" data-carousel data-url="{{ route('user_collection') }}">
+	@php($albums = session('collection', []))
+	<section class="tmm-carousel" data-carousel data-albums='@json($albums)'>
 		<div class="tmm-carousel__stage" data-stage></div>
 		<div class="tmm-caption" data-caption></div>
 		<div class="tmm-carousel__nav">

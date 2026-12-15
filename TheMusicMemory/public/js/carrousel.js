@@ -45,17 +45,13 @@
         root.replaceChildren(p);
     };
 
-    // ---- 1. Données : chargement de la collection ----
+    // ---- 1. Données : lues dans data-albums (remplies depuis la session) ----
     let raw;
     try {
-        const res = await fetch(root.dataset.url, {
-            headers: { Accept: "application/json" },
-            credentials: "same-origin",
-        });
-        if (!res.ok) throw new Error(res.status);
-        raw = await res.json();
-    } catch {
-        showMessage("Impossible de charger ta collection pour le moment.");
+        raw = JSON.parse(root.dataset.albums || "[]");
+    } catch (err) {
+        console.error("Collection illisible :", err);
+        showMessage("Impossible de lire ta collection pour le moment.");
         return;
     }
 
@@ -66,6 +62,7 @@
         src: a.image ?? "",
         alt: `Pochette de ${a.title}`,
         title: a.title ?? "Sans titre",
+        subtitle: a.subtitle ?? "",
         year: a.year || "—",
         artist: a.artist || "—",
         tracks: a.tracks ?? "—",
