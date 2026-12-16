@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Closure;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Client\HttpClientException;
@@ -60,20 +61,14 @@ class AlbumController extends Controller
         $payload = $response->getData(true);
 
         if ($response->getStatusCode() >= 400) {
-            // TODO [B7] respond() écrit la clé 'error', pas 'message' : le message par défaut s'affiche toujours.
-            // TODO [L9] La page précédente n'affiche pas les erreurs (seule research.blade le fait) ;
-            //            un rafraîchissement peut aussi créer une boucle de redirection.
-            return back()->withErrors(['q' => $payload['message'] ?? 'Erreur lors de la recherche Spotify.']);
+            return to_route('view_account')->with('message', "Failed to reach album API ! Try later.");
         }
 
         // IDs des albums déjà possédés (reste vide si l'utilisateur n'est pas connecté)
         $owned = [];
         if ($token = $request->session()->get('user_token')) {
             try {
-                // TODO [B9] Le 2e argument est nommé $toRefresh mais true = « utiliser le cache 1 h ».
-                //            Rien n'invalide ce cache après un ajout/suppression : le ✓ est faux pendant 1 h.
-                // TODO [Q2] new UserDatabase au lieu d'une injection de dépendance (comme CatalogClient).
-                $collection = (new UserDatabase)->getUserCollection($token, true);
+                $collection = (new UserDatabase)->getUserCollection($request->session()->get('user')['login'], $token, true);
 
                 $owned = collect($collection['albums'] ?? [])
                     ->pluck('albumId')
@@ -86,8 +81,6 @@ class AlbumController extends Controller
             }
         }
 
-        // TODO [L11] La route est protégée par AuthenticateMyUser alors que research.blade et la navbar
-        //             gèrent un visiteur non connecté : l'une de ces deux logiques est morte.
         return view('research', [
             'q' => $data['q'],
             'artists' => collect($payload['data']['artists'] ?? []),
@@ -139,20 +132,19 @@ class AlbumController extends Controller
      * @param  string $albumId ID Spotify de l'album
      * @return \Illuminate\Contracts\View\View|\Illuminate\Http\RedirectResponse
      */
-    public function searchOneAlbum(string $albumId)
+    public function searchOneAlbum(Request $request, string $albumId)
     {
         $response = $this->respond(fn() => $this->spotify->searchAlbumById($albumId));
 
         $payload = $response->getData(true);
 
         if ($response->getStatusCode() >= 400) {
-            // TODO [B7] Mauvaise clé : respond() écrit 'error', pas 'message'.
-            // TODO [L9] album.blade n'affiche pas $errors : l'utilisateur ne verra aucun message.
-            return back()->withErrors(['q' => $payload['message'] ?? 'Erreur lors de la recherche Spotify.']);
+            return to_route('view_account')->with('message', "Failed to reach album API ! Try later.");
         }
 
         return view('album', [
-            'album' => collect($payload['data'] ?? [])
+            'album' => collect($payload['data'] ?? []),
+            'isOwned' => $this->isOwned($request->session()->get('user_token'), $request->session()->get('user')['login'], $albumId)
         ]);
     }
 
@@ -178,9 +170,7 @@ class AlbumController extends Controller
         $payload = $response->getData(true);
 
         if ($response->getStatusCode() >= 400) {
-            // Ici la clé 'error' est la bonne (contrairement à searchGlobal / searchOneAlbum).
-            // TODO [L9] artist.blade n'affiche pas $errors : message invisible.
-            return back()->withErrors(['q' => $payload['error'] ?? 'Erreur lors de la recherche Spotify.']);
+            return to_route('view_account')->with('message', "Failed to reach album API ! Try later.");
         }
 
         return view('artist', [
@@ -212,5 +202,32 @@ class AlbumController extends Controller
         }
     }
 
-    // TODO [B4] web.php référence AlbumController::artistAlbums() et ::album(), qui n'existent pas ici.
+    /**
+     * Vérifie si un album est présent dans la collection d'un utilisateur
+     *
+     * @param  string $userToken Token de l'utilisateur connecté
+     * @param  string $userId Identifiant de l'utilisateur
+     * @param  string $albumId Identifiant de l'album à vérifier
+     * @return bool true si il est présent dans sa collection, false sinon
+     */
+    private function isOwned(string $userToken, string $userId, string $albumId): bool
+    {
+        $isOwned = false;
+        if ($token = $userToken) {
+            try {
+                $collection = (new UserDatabase)->getUserCollection($userId, $token, true);
+
+                $isOwned = collect($collection['albums'] ?? [])
+                    ->pluck('albumId')
+                    ->filter()
+                    ->contains($albumId);
+
+
+            } catch (\Exception $e) {
+                Log::warning('Collection fetch failed', ['message' => $e->getMessage()]);
+                throw new Exception("Collection fetch failed");
+            }
+        }
+        return $isOwned;
+    }
 }

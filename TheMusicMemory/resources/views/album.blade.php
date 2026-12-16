@@ -30,7 +30,7 @@
                             <span class="tmm-album__disc" aria-hidden="true"></span>
                             @if ($album['image'])
                                 <img class="tmm-tile__img rounded shadow" src="{{ $album['image'] }}"
-                                     alt="Pochette de {{ $album['name'] }}">
+                                    alt="Pochette de {{ $album['name'] }}">
                             @else
                                 <span class="tmm-tile__img tmm-tile__img--empty" aria-hidden="true"></span>
                             @endif
@@ -44,7 +44,7 @@
                         <p class="mb-3 fs-5">
                             @if (!empty($album['artist_url']))
                                 <a href="{{ $album['artist_url'] }}" target="_blank" rel="noopener noreferrer"
-                                   class="text-decoration-none fw-semibold">{{ $album['artist_name'] }}</a>
+                                    class="text-decoration-none fw-semibold">{{ $album['artist_name'] }}</a>
                             @else
                                 <span class="fw-semibold">{{ $album['artist_name'] }}</span>
                             @endif
@@ -59,6 +59,35 @@
                             </span>
                             @if ($totalMs > 0)
                                 <span class="badge rounded-pill text-bg-secondary">{{ $fmt($totalMs) }}</span>
+                            @endif
+                        </div>
+
+                        @php
+                            $albumId = $album['id'] ?? basename((string) ($album['url'] ?? ''));
+                        @endphp
+
+                        <div
+                            class="d-flex flex-wrap align-items-center gap-2 mt-3 justify-content-center justify-content-md-start">
+                            @if (session()->has('user') && $isOwned)
+                                <span class="badge text-bg-success fs-6" role="img"
+                                    aria-label="« {{ $album['name'] }} » est déjà dans ta collection">✓ Dans ta
+                                    collection</span>
+
+                                <form method="POST" action="{{ route('delete_album', $albumId) }}">
+                                    @csrf
+                                    <button class="btn btn-outline-danger btn-sm" type="submit"
+                                        aria-label="Retirer « {{ $album['name'] }} » de ma collection">− Retirer</button>
+                                </form>
+                            @elseif (session()->has('user'))
+                                <form method="POST" action="{{ route('add_album', $albumId) }}">
+                                    @csrf
+                                    <button class="btn btn-primary btn-sm" type="submit"
+                                        aria-label="Ajouter « {{ $album['name'] }} » à ma collection">+ Ajouter</button>
+                                </form>
+                            @else
+                                <a class="btn btn-primary btn-sm" href="{{ route('view_signin') }}"
+                                    aria-label="Connecte-toi pour ajouter « {{ $album['name'] }} » à ta collection">+
+                                    Ajouter</a>
                             @endif
                         </div>
                     </div>
