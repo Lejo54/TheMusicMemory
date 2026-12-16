@@ -22,6 +22,7 @@ use App\Http\Controllers\AlbumController;
 Route::view('/', 'signin');
 Route::view('/signin', 'signin')->name('view_signin');
 Route::view('/signup', 'signup')->name('view_signup');
+Route::view('/termsofservices', 'termsofservices')->name('view_terms');
 
 // TODO [S3] Ajouter ->middleware('throttle:5,1') sur ces deux POST contre le brute force.
 Route::post('/authenticate', [UserController::class, 'connect'])->name('user_authenticate');
