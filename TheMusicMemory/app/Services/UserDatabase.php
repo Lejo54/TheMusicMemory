@@ -23,8 +23,7 @@ use RuntimeException;
  */
 class UserDatabase
 {
-    // TODO [Q5] URL codée en dur : la déplacer dans config/services.php.
-    private const API_URL = 'https://themusicmemory-api.toki2tofu.workers.dev';
+    private string $API_URL;
 
     /** Clé d'API applicative (config services.themusicmemory.token). */
     private string $APItoken;
@@ -37,6 +36,7 @@ class UserDatabase
      */
     public function __construct()
     {
+        $this->API_URL=(string) config('services.themusicmemory.url');
         $this->APItoken = (string) config('services.themusicmemory.token');
     }
 
@@ -68,8 +68,6 @@ class UserDatabase
      * @param  string $p Mot de passe saisi
      * @return bool Vrai si >= 12 caractères avec un caractère spécial
      */
-    // TODO [L7] Les messages d'erreur annoncent « 1 capital letter, 1 number » mais seuls la
-    //            longueur et le caractère spécial sont vérifiés. Aligner le code OU le message.
     private function checkPassword(string $p)
     {
         return strlen($p) >= 12 && $this->specialChars($p);
@@ -94,13 +92,10 @@ class UserDatabase
         }
 
         try {
-            // FIXME [L8] recoveryEmail codé en dur pour tous les comptes : placeholder oublié.
-            $this->post("/signup", ['login' => $login, 'password' => $pwd, 'recoveryEmail' => 'test@email.com'])->json();
+            $this->post("/signup", ['login' => $login, 'password' => $pwd])->json();
         } catch (RequestException $e) {
-            // FIXME [B6] Le 401 est avalé (retour null) et UserController::create() l'ignore :
-            //            il affiche « Account created! » même si l'API a refusé.
             if ($e->response->status() === 401) {
-                return null;
+                throw new Exception("Account creation failed !");
             }
             throw $e;
         }
@@ -148,8 +143,7 @@ class UserDatabase
         } catch (RequestException $e) {
             if ($e->response->status() === 401) {
                 Log::warning('API change password 401', ['message' => $e->response->json('message')]);
-                // FIXME [B6] Le 401 est avalé : UserController::updatePassword() affiche « successfully updated ».
-                return null;
+                throw new Exception("Failed to update password !");
             }
             throw $e;
         }
@@ -168,9 +162,8 @@ class UserDatabase
         try {
             return $this->post('/me/albums', ['albumId' => $albumId], $jwt)->json();
         } catch (RequestException $e) {
-            // FIXME [B6] Le 401 est avalé : un token expiré donne un faux « Album successfully added ».
             if ($e->response->status() === 401) {
-                return null;
+                throw new Exception("Failed to add album to the collection!");
             }
             throw $e;
         }
@@ -190,9 +183,8 @@ class UserDatabase
             // FIXME [S6] $albumId est concaténé dans le chemin sans rawurlencode.
             return $this->delete('/me/albums/' . $albumId, jwt: $jwt)->json();
         } catch (RequestException $e) {
-            // FIXME [B6] Le 401 est avalé (faux succès côté contrôleur).
             if ($e->response->status() === 401) {
-                return null;
+                throw new Exception("Failed to delete album from the collection!");
             }
             throw $e;
         }
@@ -201,30 +193,29 @@ class UserDatabase
     /**
      * Récupère la collection de l'utilisateur.
      *
+     * @param  string $userId    Identifiant de l'utilisateur
      * @param  string $jwt       JWT de l'utilisateur
      * @param  bool   $toRefresh ATTENTION : nom trompeur. true = passer par le cache (1 h),
      *                           false = appeler l'API à chaque fois.
      * @return array{albums?:list<array{albumId:string}>}|null null si 401
      * @throws RequestException Si l'API répond une autre erreur 4xx/5xx
      */
-    public function getUserCollection(string $jwt, bool $toRefresh)
+    public function getUserCollection(string $userId, string $jwt, bool $toRefresh)
     {
-        // FIXME [S4] Le JWT sert de clé de cache : il se retrouve dans le store (fichiers, Redis).
-        //            Utiliser l'id utilisateur à la place.
-        $key = "user:collection:" . $jwt;
+        $key = "user:collection" . $userId;
         try {
             // FIXME [B9] $toRefresh est inversé (true => cache). De plus, rien n'invalide ce cache après
             //            addAlbumToCollection() / deleteAlbumFromCollection() : données périmées jusqu'à 1 h.
             //            Ajouter Cache::forget($key) dans ces deux méthodes.
-            if ($toRefresh)
+            if (!$toRefresh)
                 return Cache::remember($key, $this->cacheTtl, function () use ($jwt) {
                     $data = $this->get('/me/albums', jwt: $jwt)->json();
                     return $data;
                 });
-            return $this->get('/me/albums', jwt: $jwt)->json();
+            $data= $this->get('/me/albums', jwt: $jwt)->json();
         } catch (RequestException $e) {
             if ($e->response->status() === 401) {
-                Cache::forget($this->collectionKey($jwt));
+                Cache::forget("user:collection" . $userId);
                 return null;
             }
             throw $e;
@@ -267,7 +258,7 @@ class UserDatabase
      */
     private function post(string $path, ?array $data = [], ?string $jwt = null)
     {
-        return $this->client($jwt)->post(self::API_URL . $path, $data)->throw();
+        return $this->client($jwt)->post($this->API_URL . $path, $data)->throw();
     }
 
     /**
@@ -280,7 +271,7 @@ class UserDatabase
      */
     private function get(string $path, array $query = [], ?string $jwt = null)
     {
-        return $this->client($jwt)->get(self::API_URL . $path, $query)->throw();
+        return $this->client($jwt)->get($this->API_URL . $path, $query)->throw();
     }
 
     /**
@@ -293,7 +284,7 @@ class UserDatabase
      */
     private function delete(string $path, ?array $data = [], ?string $jwt = null)
     {
-        return $this->client($jwt)->delete(self::API_URL . $path, $data)->throw();
+        return $this->client($jwt)->delete($this->API_URL . $path, $data)->throw();
     }
 
     /**
@@ -307,7 +298,7 @@ class UserDatabase
     // FIXME [Syn1] Paramètre optionnel ($data) placé avant un paramètre requis ($jwt) : déprécié depuis PHP 8.
     private function patch(string $path, ?array $data = [], string $jwt)
     {
-        return $this->client($jwt)->patch(self::API_URL . $path, $data)->throw();
+        return $this->client($jwt)->patch($this->API_URL . $path, $data)->throw();
     }
 
     /**
