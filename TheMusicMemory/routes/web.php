@@ -22,7 +22,6 @@ use App\Http\Controllers\AlbumController;
 Route::view('/', 'signin');
 Route::view('/signin', 'signin')->name('view_signin');
 Route::view('/signup', 'signup')->name('view_signup');
-Route::view('/termsofservices', 'termsofservices')->name('view_terms');
 
 // TODO [S3] Ajouter ->middleware('throttle:5,1') sur ces deux POST contre le brute force.
 Route::post('/authenticate', [UserController::class, 'connect'])->name('user_authenticate');
@@ -56,20 +55,4 @@ Route::prefix('user')->middleware(AuthenticateMyUser::class)->group(function () 
 	Route::post('/changepassword', [UserController::class, 'updatePassword'])->name('user_changepassword');
 	Route::delete('/deleteuser', [UserController::class, 'delete'])->name('user_deleteuser');
 	Route::post('/signout', [UserController::class, 'disconnect'])->name('user_signout');
-});
-
-// ---- 3. Endpoints JSON Spotify ---------------------------------------------
-// TODO [S2] Ces routes sont PUBLIQUES, sans authentification ni limite de débit : n'importe qui peut
-//            consommer ton quota Spotify. Les protéger (middleware + throttle) ou les supprimer,
-//            car les vues n'en ont pas besoin.
-Route::prefix('spotify')->group(function () {
-	Route::get('artists', [AlbumController::class, 'searchArtists']);
-
-	// TODO [B4] AlbumController::artistAlbums() n'existe pas : erreur 500 à l'appel.
-	//            (searchArtistAlbums() renvoie une vue, pas du JSON.)
-	Route::get('artists/{id}/albums', [AlbumController::class, 'artistAlbums']);
-
-	// TODO [B4] AlbumController::album() n'existe pas non plus.
-	Route::get('albums/{id}', [AlbumController::class, 'album']);
-	Route::get('albums', [AlbumController::class, 'searchAlbums']);
 });
