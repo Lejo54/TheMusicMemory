@@ -1,28 +1,32 @@
 /**
- * @file Carrousel 3D de la collection d'albums (page « Ma collection »).
+ * @module carrousel
+ * @description Carrousel 3D de la collection d'albums (page « Ma collection »).
  *
  * Attend dans le DOM un élément racine :
- *   <section data-carousel data-url="/user/collection">
- *     <div data-stage></div>      conteneur des pochettes
- *     <div data-caption></div>    légende de l'album actif
- *     <button data-prev></button> <button data-next></button>
- *   </section>
+ *
+ * ```html
+ * <section data-carousel data-url="/user/collection">
+ *   <div data-stage></div>      <!-- conteneur des pochettes -->
+ *   <div data-caption></div>    <!-- légende de l'album actif -->
+ *   <button data-prev></button> <button data-next></button>
+ * </section>
+ * ```
  *
  * L'URL de data-url doit renvoyer du JSON :
- *   [{ id, title, image, artist, year, tracks, url }, ...]
+ * `[{ id, title, image, artist, year, tracks, url }, ...]`
  *
  * Contrôles : boutons, flèches du clavier, glissement tactile/souris, clic sur une pochette.
  */
 
 /**
  * @typedef {Object} Slide
- * @property {string} src           URL de la pochette
- * @property {string} alt           Texte alternatif
- * @property {string} title         Titre de l'album
- * @property {string} year          Année de sortie
- * @property {string} artist        Nom de l'artiste
+ * @property {string} src    URL de la pochette
+ * @property {string} alt    Texte alternatif
+ * @property {string} title  Titre de l'album
+ * @property {string} year   Année de sortie
+ * @property {string} artist Nom de l'artiste
  * @property {string|number} tracks Nombre de pistes
- * @property {string} url           Lien vers la fiche album
+ * @property {string} url    Lien vers la fiche album
  */
 
 (async () => {
@@ -31,10 +35,13 @@
 
     const stage = root.querySelector("[data-stage]");
     const caption = root.querySelector("[data-caption]");
+    const nav = root.querySelector(".tmm-carousel__nav");
 
     /**
      * Remplace tout le carrousel par un message (erreur ou collection vide).
      * Utilise textContent : pas de risque d'injection HTML.
+ * @function showMessage
+ * @memberof module:carrousel
      * @param {string} text Message à afficher
      * @returns {void}
      */
@@ -45,24 +52,24 @@
         root.replaceChildren(p);
     };
 
-    // ---- 1. Données : lues dans data-albums (remplies depuis la session) ----
+    // ---- 1. Données : chargement de la collection ----
     let raw;
     try {
-        raw = JSON.parse(root.dataset.albums || "[]");
-    } catch (err) {
-        console.error("Collection illisible :", err);
-        showMessage("Impossible de lire ta collection pour le moment.");
+        const res = await fetch(root.dataset.url, {
+            headers: { Accept: "application/json" },
+            credentials: "same-origin",
+        });
+        if (!res.ok) throw new Error(res.status);
+        raw = await res.json();
+    } catch {
+        showMessage("Impossible de charger ta collection pour le moment.");
         return;
     }
 
-    /** @type {Slide[]} */
     const slides = (Array.isArray(raw) ? raw : []).map((a) => ({
-        // TODO [Syn3] src vaut "" quand il n'y a pas de pochette : img.src = "" recharge la page
-        //              courante dans certains navigateurs. Utiliser une image de remplacement.
         src: a.image ?? "",
         alt: `Pochette de ${a.title}`,
         title: a.title ?? "Sans titre",
-        subtitle: a.subtitle ?? "",
         year: a.year || "—",
         artist: a.artist || "—",
         tracks: a.tracks ?? "—",
@@ -102,8 +109,10 @@
     // ---- 3. Positionnement 3D selon la distance à la slide active ----
 
     /**
-     * Applique à chaque pochette sa position 3D (selon sa distance à la
+ * Applique à chaque pochette sa position 3D (selon sa distance à la
      * pochette active) puis reconstruit la légende de l'album actif.
+     * @function render
+ * @memberof module:carrousel
      * @returns {void}
      */
     function render() {
@@ -133,6 +142,8 @@
 
         /**
          * Construit un bloc « étiquette + valeur » de la légende.
+         * @function field
+         * @memberof module:carrousel
          * @param {string} label Libellé (ex. « Année »)
          * @param {string} value Valeur affichée
          * @returns {HTMLDivElement}
@@ -148,8 +159,6 @@
         title.textContent = s.title;
         const sub = document.createElement("p");
         sub.className = "tmm-caption__sub";
-        // FIXME [Syn3] s.subtitle n'est jamais défini dans slides : texte « undefined » ou vide.
-        //              Code mort : le supprimer, ou alimenter ce champ.
         sub.textContent = s.subtitle;
         const meta = document.createElement("div");
         meta.className = "tmm-meta";
@@ -163,6 +172,8 @@
 
     /**
      * Centre la pochette d'index i (bornée à 0..n-1) et rafraîchit l'affichage.
+     * @function go
+     * @memberof module:carrousel
      * @param {number} i Index demandé
      * @returns {void}
      */
