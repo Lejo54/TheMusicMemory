@@ -112,13 +112,17 @@
      * @returns {void}
      */
     function render() {
+        const stageWidth = stage.clientWidth;
+        const slideWidth = imgs[0]?.getBoundingClientRect().width ?? 260;
+        const step = Math.min(slideWidth * 0.48, stageWidth * 0.24);
+        const offset = Math.min(slideWidth * 0.42, stageWidth * 0.16);
+
         imgs.forEach((img, i) => {
             const d = i - active; // distance signée : < 0 à gauche, > 0 à droite
             const abs = Math.abs(d);
 
-            // Décalage horizontal : 70 px par cran + 110 px d'écart supplémentaire
-            // pour dégager la pochette centrale (Math.sign donne le côté)
-            const x = d * 70 + Math.sign(d) * (abs ? 110 : 0);
+            // Décalage horizontal adapté à la taille de l'écran et de la pochette
+            const x = d * step + Math.sign(d) * (abs ? offset : 0);
 
             // Les pochettes de gauche pivotent vers la droite (+55°), celles de droite
             // vers la gauche (-55°) ; la pochette active reste à plat
@@ -210,6 +214,8 @@
         }
         startX = null;
     });
+
+    window.addEventListener("resize", render);
 
     // Démarre au milieu de la collection
     go(Math.floor(slides.length / 2));
