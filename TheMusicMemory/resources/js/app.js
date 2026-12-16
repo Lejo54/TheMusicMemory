@@ -133,7 +133,7 @@
         // Cas <button> : le contenu est du HTML (icône + texte possibles)
         if (loading) {
             btn.dataset.originalHtml = btn.innerHTML; // sauvegarde
-            btn.innerHTML = "<span >Loading…</span>";
+            btn.innerHTML = "<span>Loading…</span>";
         } else if (btn.dataset.originalHtml !== undefined) {
             btn.innerHTML = btn.dataset.originalHtml; // restauration
         }
@@ -147,16 +147,6 @@
      * @param {SubmitEvent} event
      * @returns {void}
      */
-        if (loading) {
-            btn.dataset.originalHtml = btn.innerHTML;
-            btn.innerHTML =
-                '<span >Loading…</span>';
-        } else if (btn.dataset.originalHtml !== undefined) {
-            btn.innerHTML = btn.dataset.originalHtml;
-        }
-    };
-
-    /* Désactive le bouton d'envoi pendant le chargement */
     document.addEventListener(
         "submit",
         (event) => {
@@ -185,18 +175,6 @@
      * @param {PageTransitionEvent} event « persisted » vaut true si la page vient du cache
      * @returns {void}
      */
-            if (!(form instanceof HTMLFormElement) || event.defaultPrevented)
-                return;
-
-            const btn = event.submitter ?? form.querySelector(SUBMITTERS);
-            if (!btn || btn.disabled) return;
-
-            requestAnimationFrame(() => setLoading(btn, true));
-        },
-        true,
-    ); // capture: runs even if another handler stops propagation
-
-    /* Bouton « Précédent » du navigateur : la page revient du cache avec les boutons désactivés */
     window.addEventListener("pageshow", (event) => {
         if (!event.persisted) return;
         document.querySelectorAll(SUBMITTERS).forEach((btn) => {
