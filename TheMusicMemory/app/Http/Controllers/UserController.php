@@ -50,7 +50,7 @@ class UserController extends Controller
 				return to_route('view_signin')->with('message', 'Wrong login or password !');
 			}
 		} catch (\Exception $e) {
-			return to_route('view_signin')->with('message', "Error. Try again.");
+			return to_route('view_signin')->with('message', "Error. Try again.".$e->getMessage());
 		}
 
 		$token = $result['token'] ?? null;
