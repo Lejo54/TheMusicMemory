@@ -511,6 +511,11 @@ h6 {
 }
 
 @media (max-width: 767.98px) {
+    :root {
+        --tmm-page-pad: 1.25rem;
+        --tmm-nav-h: 0;
+    }
+
     .tmm-nav {
         grid-template-columns: 1fr auto;
         grid-template-areas:
@@ -519,6 +524,66 @@ h6 {
         row-gap: 0.65rem;
         padding-block: 0.7rem;
         min-height: 0;
+    }
+
+    .tmm-brand {
+        font-size: 1.35rem;
+    }
+
+    .tmm-disc {
+        width: 3rem;
+        height: 3rem;
+    }
+
+    .tmm-user__name,
+    .tmm-kbd {
+        display: none;
+    }
+
+    .tmm-user__btn {
+        padding: 0.3rem;
+    }
+
+    .tmm-main {
+        padding-block: var(--tmm-space-5) var(--tmm-space-6);
+    }
+
+    .tmm-tabs {
+        display: flex;
+        width: 100%;
+    }
+
+    .tmm-tabs .nav-item {
+        flex: 1 1 0;
+    }
+
+    .tmm-tabs .nav-link {
+        width: 100%;
+        padding-inline: 1rem;
+        text-align: center;
+    }
+
+    .tmm-results {
+        margin-bottom: var(--tmm-space-6);
+    }
+}
+
+@media (max-width: 575.98px) {
+    :root {
+        --tmm-page-pad: 0.75rem;
+    }
+
+    .tmm-brand span {
+        max-width: 9.5rem;
+    }
+
+    .tmm-page-title {
+        overflow-wrap: anywhere;
+    }
+
+    .alert.tmm-message {
+        gap: var(--tmm-space-2);
+        padding-right: var(--tmm-space-2);
     }
 }
 
