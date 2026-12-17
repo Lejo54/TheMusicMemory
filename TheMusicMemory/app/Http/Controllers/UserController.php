@@ -109,7 +109,7 @@ class UserController extends Controller
 			$api = new UserDatabase;
 			$api->createUser($data['login'], $data['password']);
 		} catch (\Exception $e) {
-			return to_route('view_signup')->with('message', "Account creation failed. Try again.");
+			return to_route('view_signup')->with('message', "Account creation failed.".$e->getMessage()." Try again.");
 		}
 
 		// TODO [Syn2] signup.blade : la case « Terms of service » n'a ni name ni required,
@@ -136,7 +136,7 @@ class UserController extends Controller
 			$api = new UserDatabase;
 			$api->changePassword($request->session()->get('user_token'), $request->newpassword);
 		} catch (\Exception $e) {
-			return to_route('view_settings')->with('message', "Password modification failed. Try again.");
+			return to_route('view_settings')->with('message', "Password modification failed.".$e->getMessage()." Try again.");
 		}
 
 		return to_route('view_account')->with('message', "Password successfully updated.");
@@ -158,7 +158,7 @@ class UserController extends Controller
 			$collection = $this->collectionData($data);
 			$request->session()->put('collection', $collection);
 		} catch (\Exception $e) {
-			return to_route('view_account')->with('message', "Failed to add album ! Try again or later.");
+			return to_route('view_account')->with('message', "Failed to add album !".$e->getMessage()." Try again or later.");
 		}
 		return to_route('view_account')->with('message', "Album successfully added to the collection!");
 	}
@@ -179,7 +179,7 @@ class UserController extends Controller
 			$collection = $this->collectionData($data);
 			$request->session()->put('collection', $collection);
 		} catch (\Exception $e) {
-			return to_route('view_account')->with('message', "Failed to delete album ! Try again or later.");
+			return to_route('view_account')->with('message', "Failed to delete album !".$e->getMessage()." Try again or later.");
 		}
 		return to_route('view_account')->with('message', "album successfully deleted from the collection!");
 	}
