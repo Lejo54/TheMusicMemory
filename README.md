@@ -121,6 +121,6 @@ La palette est mesurée sur l'image de fond du projet : un charbon et sept bande
 
 ###  License
 
-This project is licensed under the MIT License - see [LICENSE](LICENSE) for details.
+This project is licensed under the GNU GENERAL PUBLIC LICENSE - see [LICENSE](LICENSE) for details.
 
 Auteurs : @Lejo54 @toki-tofu @KitsuneNoMegami @Arthur
