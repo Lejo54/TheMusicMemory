@@ -181,4 +181,20 @@
             if (btn.disabled) setLoading(btn, false);
         });
     });
+
+    document.addEventListener("click", (event) => {
+        if (!(event.target instanceof Element)) return;
+        const button = event.target.closest("[data-toggle-password]");
+        if (!button) return;
+
+        const inputs = button.dataset.togglePassword
+            .split(" ")
+            .map((id) => document.getElementById(id));
+        const show = inputs[0].type === "password";
+
+        inputs.forEach((input) => (input.type = show ? "text" : "password"));
+        button.querySelector(".eye-open").classList.toggle("d-none", !show);
+        button.querySelector(".eye-closed").classList.toggle("d-none", show);
+        button.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    });
 })();
